@@ -1,0 +1,9 @@
+{
+ "topology": "geant23",
+ "tm": "TM-11",
+ "episodes": 200,
+ "repeats": 10,
+ "state_encoding": "onehot",
+ "label": "SIMUL\u00c9",
+ "steps_per_episode": 30
+}

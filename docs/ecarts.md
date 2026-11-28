@@ -61,3 +61,27 @@ Légende : **A** = article, **R** = notre rapport, **C** = code des auteurs.
 | E1 | Plan de données | Mininet 2.2.2, OVS 2.3.1, Ubuntu 14.04, VM 8 Go | Mininet 2.3.0, OVS 4.0, Kali 2026.1, machine nue |
 | E2 | Contrôleur | Ryu, Python 3.5 | Ryu 4.34, Python 3.9 (venv isolé), sans modifier `switches.py` |
 | E3 | Simulateur | — | backend `sim` (modèle fluide, voir `docs/sim_model.md`) ; ses résultats sont toujours étiquetés « simulé » et jamais mélangés aux résultats Mininet |
+
+## 6. Constats d'analyse (pas des écarts, mais à connaître pour la soutenance)
+
+Résultats : `docs/results/fig2-*` (balayage de la Fig. 2, backend simulé, instantané GÉANT TM-11
+et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/sweep-fig2-*/sweep_raw.csv`.
+
+1. **La politique optimale se calcule exactement.** Dans le MDP de DRSIR, l'état suivant ne dépend
+   pas de l'action (successeur fixe). Le problème est donc un bandit contextuel : la meilleure action
+   d'une paire est simplement le chemin de coût immédiat minimal. Cela fournit une référence exacte
+   pour juger l'agent (colonne `excess_cost` = surcoût moyen par paire par rapport à l'optimum).
+2. **Avec l'encodage de l'article (un seul neurone d'entrée), l'agent choisit le même indice de
+   chemin pour presque toutes les paires** (1,0 à 2,4 actions distinctes en moyenne sur 506 états).
+   Q(s) est une fonction affine par morceaux de l'indice de la paire : elle ne peut pas représenter un
+   choix différent pour chaque paire avec 1 200 à 6 000 pas d'apprentissage. Surcoût : 26 à 34
+   (choix aléatoire : 47,6 ; toujours le plus court chemin : 34,7). En boucle fermée, toutes les
+   paires changent alors de chemin ensemble d'un cycle à l'autre (oscillation observée sur le simulateur).
+3. **L'encodage one-hot (amélioration proposée) divise le surcoût par environ 4,5** (6,5 contre 29,8,
+   avec 16 actions distinctes), pour un temps d'apprentissage comparable.
+4. **Tendances de la Fig. 2 retrouvées :** le coût baisse puis se stabilise vers l'épisode 60 ; une couche
+   cachée est la plus rapide (1,35 s jusqu'à l'épisode 60, contre 1,65 / 1,99 / 2,33 s pour 2 / 3 / 4) ;
+   γ = 0,1 est légèrement meilleur ; les autres paramètres ont peu d'effet avec l'encodage scalaire, ce qui
+   s'explique par le point 2.
+5. **Temps d'apprentissage** : 0,5 à 0,9 s par exécution de l'Algorithme 1 en fonctionnement (40 épisodes,
+   GÉANT), contre 5,3 s dans l'article (machine et cadre logiciel différents).

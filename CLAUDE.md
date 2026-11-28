@@ -12,7 +12,8 @@ a reproduction of the paper's evaluation.
 - Phase 0 done (plan approved).
 - Phase 1 (skeleton + simulator) done.
 - Phase 2 (Processing Module, 17 hand-computed tests) done.
-- Next: Phase 3 (DQN agent, Algorithm 1, Fig. 2 sweep on sim).
+- Phase 3 (DQN, Algorithm 1, Fig. 2 sweep on sim, results in docs/results/fig2-*) done.
+- Next: Phase 4 (Mininet + Ryu apps), blocked until the user runs the system install.
 - The user still has to run `sudo bash scripts/install_system.sh` in a real terminal (the `!` prefix cannot prompt for sudo). It is needed before Phase 4.
 
 ## Rules from the user
@@ -60,3 +61,8 @@ Each run goes to `runs/<stamp>-<label>/`, which holds `config.resolved.json` and
 - Port 8000 is already used on this machine, so the dashboard uses 8050 and the data-plane API uses 8051.
 - Ryu imports emit a harmless `SyntaxWarning` from `ryu/lib/packet/cfm.py`.
 - The authors' 48-node `.pkl` matrices are never unpickled (untrusted). Rates are parsed from their iperf3 scripts.
+
+## Experiments
+- Fig. 2 sweep: `uv run python -m drsir.experiments.sweep --topology geant23 --repeats 10 [--set dqn.state_encoding=onehot]`. Use `--replot DIR` to redraw from the raw CSV.
+- Key finding: with the paper's scalar input, the DQN picks ~1 path index for all pairs. One-hot fixes it. Details in docs/ecarts.md §6.
+- Shell is zsh: `$var` holding several words is NOT split. Use bash -c or arrays for loops over argument strings.

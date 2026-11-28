@@ -1,0 +1,9 @@
+{
+ "topology": "debug8",
+ "tm": "uniform:0.5",
+ "episodes": 200,
+ "repeats": 10,
+ "state_encoding": "scalar",
+ "label": "SIMUL\u00c9",
+ "steps_per_episode": 30
+}
