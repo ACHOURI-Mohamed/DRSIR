@@ -230,3 +230,28 @@ def test_warm_start_reuses_online_network():
     first = cache["drsir_online"]
     _, info = RoutingModule(cfg, cache, episodes=2, seed=1).run_algorithm1(small_ps())
     assert info["warm_start"] is True and cache["drsir_online"] is first
+
+
+# ----------------------------------------------------------------------------- RSIR baseline
+def test_rsir_finds_optimum_and_uses_min_not_argmin():
+    from drsir.baselines.rsir import RSIRRouting
+
+    cfg = cfg_with()
+    ps = small_ps()
+    routes, info = RSIRRouting(cfg, episodes=300, seed=0).run(ps)
+    env = Environment(ps, cfg, np.random.default_rng(0))
+    best = np.nanargmin(np.where(env.valid, env.rewards, np.nan), axis=1)
+    chosen = [info["q_values"]["%d-%d" % s]["chosen"] for s in env.states]
+    assert chosen == best.tolist()                          # tabular: exact optimum on a small problem
+    # with gamma=0.1 and a constant successor chain, Q converges near R + 0.1 * min Q(s'):
+    q = np.array([[x if x is not None else np.inf for x in info["q_values"]["%d-%d" % s]["q"]] for s in env.states])
+    i = env.index[(1, 3)]
+    assert q[i, best[i]] == pytest.approx(env.rewards[i, best[i]] + 0.1 * np.min(q[env.next_state(i)]), rel=0.05)
+    assert all(env.valid[i, a] for i, a in enumerate(chosen))
+
+
+def test_rsir_episode_defaults():
+    from drsir.config import episodes_for
+
+    assert episodes_for({"episodes": "auto"}, 23, 800, 2500) == 800
+    assert episodes_for({"episodes": "auto"}, 48, 800, 2500) == 2500
