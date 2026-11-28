@@ -86,7 +86,8 @@ sim:
 
 traffic:
   generator: udpgen         # udpgen | iperf3
-  scale: 1.0                # multiplies BOTH link capacities and traffic-matrix rates (decided in Phase 4/5)
+  scale: auto               # multiplies BOTH link capacities and traffic-matrix rates; auto: 0.1 for ba48
+                            # (laptop limit, measured: generator exact up to 1.7 Gbps), 1.0 otherwise
   tm_scale: auto            # auto: 0.01 for geant23 (Gbps TMs on /100-scaled links), 1.0 otherwise
   max_flows: 0              # 0 = no cap (iperf3 generator only)
 
@@ -97,6 +98,9 @@ dashboard:
 dataplane_api:
   host: 127.0.0.1
   port: 8051
+
+improvement:               # algorithm drsir_onehot (not in the paper)
+  episodes: 200             # one-hot needs ~200 episodes (Fig. 2 sweep): still < t_mon
 
 sim_api:
   host: 127.0.0.1

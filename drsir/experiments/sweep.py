@@ -58,6 +58,9 @@ def make_snapshot(cfg: Dict[str, Any], topology: str, tm: str, cycles: int = 3) 
 
     c = json.loads(json.dumps(cfg))
     c["topology"], c["algorithm"] = topology, "dijkstra_hops"
+    from drsir.config import resolve_scale
+
+    resolve_scale(c)
     topo = load_topology(topology, REPO_ROOT).scaled(float(c["traffic"]["scale"]))
     with tempfile.TemporaryDirectory() as tmp:
         repos = Repositories(tmp)

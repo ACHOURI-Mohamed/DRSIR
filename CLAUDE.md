@@ -16,7 +16,8 @@ a reproduction of the paper's evaluation.
 - Phase 4 (Mininet + Ryu apps) done: validation on debug8 passes (docs/results/phase4_validation).
 - Phase 5 (closed loop + failures on Mininet GÉANT-23) done: docs/results/phase5_closed_loop.
 - Phase 6 (RSIR + Dijkstra baselines on both backends) done.
-- Next: Phase 8 campaign runner, then Phase 7 dashboard while campaigns run.
+- Phase 8 code (campaign runner + report) written; quick sim campaign done; quick Mininet campaign running.
+- Phase 7 dashboard written and browser-verified on sim (headless Chromium via Playwright); Mininet check pending.
 - System install done (Mininet 2.3.0, OVS 4.0.0). The data plane runs as a root daemon: `sudo bash scripts/dataplane.sh` (API 127.0.0.1:8051, token runs/.dataplane/token). Restart it only when its own code changes (dataplane_daemon.py, mininet_net.py, udpgen.py).
 
 ## Rules from the user
@@ -78,3 +79,6 @@ Each run goes to `runs/<stamp>-<label>/`, which holds `config.resolved.json` and
 - Closed loop: `uv run python -m drsir.experiments.closed_loop --backend mininet|sim --topology geant23 --algorithm drsir --tm TM-11 --cycles 6 --failures 3`
 - Knowledge process reads detected changes from events.jsonl (never lost when a periodic doc overwrites network_data.json).
 - The user gave sudo permission on 2026-11-28 for autonomous work (password NOT stored anywhere). Use it only to restart the data-plane daemon / mn -c.
+- Dashboard: `make start BACKEND=sim TOPO=geant23 ALGO=drsir TM=TM-11` then http://127.0.0.1:8050. The graph is drawn in SVG (Cytoscape is used headless, for layout only, because its canvas renderer left nodes blank on cold starts).
+- Browser checks without the Chrome extension: Playwright with the system Chromium, e.g. `uv run --no-project --with playwright python script.py` with `launch(executable_path="/usr/bin/chromium")`.
+- Campaigns: `uv run python -m drsir.experiments.campaign run --profile quick|standard|full --backend sim|mininet --yes` (resumable; results in runs/campaign-<profile>-<backend>/RESULTATS.md).

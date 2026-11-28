@@ -106,6 +106,21 @@ def start(args: argparse.Namespace) -> int:
         pids["simnet"] = _spawn("simnet", [PY, "-m", "drsir.topology.sim_daemon"], run_dir, env)
     if not args.no_knowledge:
         pids["knowledge"] = _spawn("knowledge", [PY, "-m", "drsir.knowledge.daemon"], run_dir, env)
+    if args.tm:
+        from drsir.topology.dp_client import backend_client
+        from drsir.topology.traffic import resolve_tm_scale
+
+        client = backend_client(cfg)
+        for _ in range(100):
+            if client.available():
+                break
+            time.sleep(0.2)
+        client.traffic_start(tm=args.tm, tm_scale=resolve_tm_scale(cfg, cfg["topology"]),
+                             scale=float(cfg["traffic"]["scale"]))
+        print("traffic %s started" % args.tm)
+    if args.dashboard and not _port_open("127.0.0.1", int(cfg["dashboard"]["port"])):
+        pids["dashboard"] = _spawn("dashboard", [PY, "-m", "drsir.dashboard.app"], run_dir, {})
+        print("dashboard: http://127.0.0.1:%s" % cfg["dashboard"]["port"])
     atomic_write_json(STACK, {"run_dir": run_dir, "backend": args.backend, "pids": pids, "started": time.time(),
                               "config": cfg_path})
     print("stack started: %s" % json.dumps(pids))
@@ -164,6 +179,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--set", action="append")
     p.add_argument("--queue", action="store_true", help="apply sim.queue_pkts as Mininet max_queue_size")
     p.add_argument("--no-knowledge", action="store_true", help="controller + data plane only (bootstrap routes)")
+    p.add_argument("--dashboard", action="store_true", help="also start the dashboard on 127.0.0.1:8050")
     p.set_defaults(func=start)
     sub.add_parser("stop").set_defaults(func=stop)
     sub.add_parser("status").set_defaults(func=status)

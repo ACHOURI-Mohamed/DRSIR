@@ -1,0 +1,11 @@
+# Six matrices per topology spread over the day, 10 measured cycles per run.
+name: standard
+algorithms: [drsir, drsir_onehot, rsir, dijkstra_delay, dijkstra_loss, dijkstra_bw, dijkstra_comp]
+topologies:
+  geant23: {tms: [TM-00, TM-05, TM-08, TM-11, TM-15, TM-21]}
+  ba48:    {tms: [TM-00, TM-05, TM-09, TM-11, TM-16, TM-20]}
+warmup_cycles: 2
+measure_cycles: 10
+failures: {algorithms: [drsir, rsir], count: 5, tm: peak}
+resources: {topology: ba48, algorithms: [drsir, rsir]}
+seed: 1

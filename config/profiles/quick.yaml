@@ -1,0 +1,11 @@
+# Pipeline check: 2 matrices per topology, short runs.
+name: quick
+algorithms: [drsir, drsir_onehot, rsir, dijkstra_delay, dijkstra_loss, dijkstra_bw, dijkstra_comp]
+topologies:
+  geant23: {tms: [TM-01, TM-11]}
+  ba48:    {tms: [TM-03, TM-10]}
+warmup_cycles: 1
+measure_cycles: 3
+failures: {algorithms: [drsir, rsir], count: 2, tm: peak}
+resources: {topology: ba48, algorithms: [drsir, rsir]}
+seed: 1

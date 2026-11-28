@@ -70,6 +70,19 @@ def load_config(
         cfg = deep_merge(cfg, _load_file(path))
     for item in overrides or []:
         cfg = deep_merge(cfg, parse_override(item))
+    resolve_scale(cfg)
+    return cfg
+
+
+AUTO_SCALE = {"ba48": 0.1}
+
+
+def resolve_scale(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """traffic.scale 'auto' -> number for the configured topology (kept in traffic.scale_mode)."""
+    tr = cfg.get("traffic", {})
+    if tr.get("scale") == "auto" or tr.get("scale_mode") == "auto":
+        tr["scale_mode"] = "auto"
+        tr["scale"] = AUTO_SCALE.get(cfg.get("topology"), 1.0)
     return cfg
 
 

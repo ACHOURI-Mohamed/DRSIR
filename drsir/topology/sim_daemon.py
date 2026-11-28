@@ -98,9 +98,6 @@ class SimPlane:
         self.cp.bootstrap()
         speedup = float(self.cfg["sim"].get("speedup", 1.0))
         period = self.cp.t_mon / max(speedup, 1e-6)
-        tm = self.cfg["run"].get("tm")
-        if tm:
-            self.traffic_start({"tm": tm})
         nxt = time.time()
         while self.running:
             with self.lock:

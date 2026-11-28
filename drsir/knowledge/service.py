@@ -18,7 +18,7 @@ from drsir.repositories.store import Repositories, TimeSeriesStore, pair_key, sp
 Pair = Tuple[int, int]
 StrategyResult = Tuple[Dict[Pair, List[int]], Dict[str, Any]]
 
-ALGORITHMS = ("drsir", "rsir") + DIJKSTRA_VARIANTS
+ALGORITHMS = ("drsir", "drsir_onehot", "rsir") + DIJKSTRA_VARIANTS
 
 
 def _links_from_doc(ps: Dict[str, Any]) -> Dict[Tuple[int, int], Dict[str, float]]:
@@ -52,10 +52,15 @@ class KnowledgeService:
                 routes = dijkstra_routes(name, nd["topology"]["switches"], _links_from_doc(ps), comp_form)
                 return routes, {}
             return run
-        if name == "drsir":
+        if name in ("drsir", "drsir_onehot"):
             from drsir.routing.routing_module import RoutingModule
 
-            return lambda ps, nd: RoutingModule(self.cfg, self._agents).run_algorithm1(ps)
+            cfg = self.cfg
+            if name == "drsir_onehot":   # proposed improvement: one-hot state encoding + 200 episodes
+                imp = self.cfg.get("improvement", {})
+                cfg = dict(self.cfg, dqn=dict(self.cfg["dqn"], state_encoding="onehot",
+                                              episodes=imp.get("episodes", 200)))
+            return lambda ps, nd: RoutingModule(cfg, self._agents).run_algorithm1(ps)
         if name == "rsir":
             from drsir.baselines.rsir import RSIRRouting
 
