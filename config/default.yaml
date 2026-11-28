@@ -1,0 +1,95 @@
+# DRSIR default configuration.
+# Every value from the report (Annexe 2), the paper (Table I) and the Phase 0
+# decisions (docs/PLAN.md section 4) lives here. Profiles and CLI flags override it.
+# Units: bandwidth Mbps, delay ms, loss ratio in [0,1], time s unless stated.
+
+backend: sim                # sim | mininet
+topology: debug8            # debug8 | geant23 | ba48
+algorithm: drsir            # drsir | rsir | dijkstra_hops | dijkstra_delay | dijkstra_loss | dijkstra_bw | dijkstra_comp
+seed: 1
+
+paths:
+  data_dir: data
+  runs_dir: runs
+  topologies_dir: config/topologies   # our own topologies (debug8); generated ones go in data/topologies
+
+monitoring:
+  t_mon: 10.0               # statistics period (report C.3, paper V-D)
+  t_chad: 1.0               # periodic topology check (paper III); PortStatus events are handled immediately too
+  lldp_ethertype: 0x88cc
+  probe_period: 10.0        # delay probes sent once per t_mon by default
+  echo_samples: 1
+
+processing:
+  k: 20                     # candidate paths per pair (Table I)
+  k_paths_weight: hops      # hop count, loop-free (networkx shortest_simple_paths)
+  loss_formula: interval_bytes   # interval_bytes (report: deltas over p) | cumulative_packets (authors' code)
+  used_bw_direction: tx     # tx: bwu from the transmitting port | tx_plus_rx (authors' code)
+  min_bwa_mbps: 0.001       # clamp: available bandwidth strictly above zero
+  clamp: true               # clamp loss to [0,1], bwa > 0, delay >= 0 and count clampings
+
+reward:
+  form: authors             # authors: 1 + n(1/bwa) + n(d) + n(l) | report: 1/n(bwa) + n(d) + n(l)
+  betas: [1.0, 1.0, 1.0]    # beta1 (bandwidth), beta2 (delay), beta3 (loss)
+  norm_scope: pair          # pair: Min-Max over the k paths of a pair (authors) | global: over all pairs
+  norm_range: [0.0, 100.0]  # [a,b] for form=authors (authors' code)
+  report_bw_range: [0.1, 1.0]   # [a,b] for n(bwa) when form=report; a>0 so 1/n(bwa) is finite
+  constant_cost: 1.0        # authors' code adds 1 per action (form=authors only)
+
+dqn:                        # Routing Module, Algorithm 1
+  hidden_layers: 1          # Table I
+  neurons: 50               # report E.3.3
+  activation: relu
+  gamma: 0.1                # Table I
+  lr: 0.01                  # not in paper; authors' code
+  replay_capacity: 100000   # not in paper; authors' code
+  rss: 400                  # replay start size (Table I)
+  batch_size: 15            # report Annexe 2
+  tup: 100                  # target update frequency (Table I)
+  eps_max: 1.0
+  eps_decr: 0.0025          # 1/400 (Table I)
+  eps_min: 0.05             # not in paper; authors' code
+  eps_schedule: report      # report: max(eps_min, eps_max - steps*decr) | authors: decay starts after rss
+  state_encoding: scalar    # scalar (index scaled to [0,1]) | scalar_raw (authors) | onehot
+  next_state: zigzag        # zigzag (authors' code) | random
+  steps_per_episode: 30     # m (paper V-D)
+  episodes: auto            # auto: 40 for N<=32, 50 otherwise (authors' operational values); or an int
+  tuning_episodes: 200      # Fig. 2 protocol
+  warm_start: false         # Algorithm 1 line 1 re-initialises every run
+  device: cpu
+
+rsir:                       # tabular Q-learning on path-state (RSIRpaths)
+  alpha: 0.98               # authors' operational value (0.9 in their tuning)
+  gamma: 0.1
+  exploit_prob: 0.8         # authors' epsilon=0.8 is the probability to EXPLOIT
+  q_init: random            # uniform [0,1)
+  episodes: auto            # auto: 800 for N<=32, 2500 otherwise (authors' code)
+  steps_per_episode: 30
+
+installation:
+  match: ipv4_pair          # (eth_type=IPv4, ipv4_src, ipv4_dst)
+  priority: 100
+  bootstrap: dijkstra_hops  # routes installed at start-up before the first DRSIR decision
+  use_barriers: true
+
+sim:
+  packet_bytes: 1500
+  queue_pkts: 1000          # Linux default txqueuelen, mirrored from Mininet defaults
+  burst_cv: 0.3             # per-flow, per-interval lognormal rate variation (models unpaced UDP bursts)
+  controller_delay_ms: 0.5  # one-way controller<->switch delay used to synthesise echo/LLDP timings
+  measurement_noise_ms: 0.05
+  realtime: false           # true: sleep so that one cycle lasts t_mon wall-clock seconds (dashboard)
+
+traffic:
+  generator: udpgen         # udpgen | iperf3
+  scale: 1.0                # multiplies BOTH link capacities and traffic-matrix rates (decided in Phase 4/5)
+  tm_scale: auto            # auto: 0.01 for geant23 (Gbps TMs on /100-scaled links), 1.0 otherwise
+  max_flows: 0              # 0 = no cap (iperf3 generator only)
+
+dashboard:
+  host: 127.0.0.1
+  port: 8050
+
+dataplane_api:
+  host: 127.0.0.1
+  port: 8051

@@ -1,0 +1,63 @@
+# Écarts par rapport à l'article et à notre rapport de conception
+
+Ce document liste **tous** les écarts entre notre implémentation, l'article DRSIR
+(Casas-Velasco et al., IEEE TNSM, DOI 10.1109/TNSM.2021.3132491), notre rapport de
+conception (`TP_Rx_Haut_Débit.pdf`) et le code de référence des auteurs
+(github.com/danielaCasasv/DRSIR-DRL-routing-approach-for-SDN, commit `27a5118`).
+Chaque choix est configurable dans `config/default.yaml` (clé indiquée entre crochets).
+
+Légende : **A** = article, **R** = notre rapport, **C** = code des auteurs.
+
+## 1. Données et topologies
+
+| # | Sujet | A / R | C (constaté) | Notre choix |
+|---|---|---|---|---|
+| D1 | Liens de la topologie à 48 nœuds | 60 liens à 100 Mbit/s | graphe Barabási-Albert m=2 : **92 liens** (`graph_48Nodes.json`, `topo_48.json`) ; un BA(48, 2) a toujours 92 arêtes | **92 liens** du graphe des auteurs (décision utilisateur Q1) |
+| D2 | Répartition des capacités GÉANT | 50 % / 40 % / **1 %** | 19 × 100, 14 × 25, **4 × 1,55** Mbit/s (51 % / 38 % / 11 %) | capacités des auteurs (`bw_r.txt`) ; le « 1 % » de l'article est une coquille |
+| D3 | Matrices de trafic GÉANT (23 nœuds) | « 16 matrices publiques GÉANT », sans identification | absentes des deux dépôts | **identifiées exactement** dans le jeu TOTEM (Uhlig et al. 2006) : créneaux pleins du **2005-01-02**, heure article *h* = heure du jeu *(h+12) mod 24* ; écart relatif max des totaux 6,6·10⁻⁶ ; le trafic d'un nœud vers lui-même est retiré (il ne traverse pas le réseau) |
+| D4 | Échelle du trafic GÉANT | capacités divisées par 100, échelle du trafic non dite | commentaire `/100 to scale to mininet` dans le script | matrice × 0,01 [`traffic.tm_scale: auto`] |
+| D5 | Totaux des matrices à 48 nœuds | axe de la Fig. 5 : 12 348 à 18 522 Mbit/s | scripts iperf3 : 5 647 à 8 471 Mbit/s, rapport constant 2,187 | débits des scripts des auteurs (lus dans le texte des scripts, jamais via `pickle`) |
+| D6 | Délai de propagation, taille de file, débit des liens hôtes | non précisés | aucun script de topologie Mininet publié | 0 ms, file Linux par défaut (1000 paquets), liens hôtes non bridés [`sim.queue_pkts`, `delay_ms` par lien] |
+| D7 | Licence | — | aucun fichier de licence dans les dépôts | rien n'est copié dans le dépôt : `scripts/fetch_data.sh` télécharge et convertit dans `data/` (ignoré par git) |
+
+## 2. Agent DQN (Algorithme 1)
+
+| # | Sujet | A / R | C (constaté) | Notre choix |
+|---|---|---|---|---|
+| Q1 | Sens de la règle ε-greedy | A (Éq. 8) : exploite si x < ε (contradictoire avec ε_max = 1) ; R (Annexe 1) : aléatoire avec probabilité ε | aléatoire avec probabilité ε | règle standard de R |
+| Q2 | ε minimal | non donné | 0,05 (23 nœuds), 0,005 (réglage 48 nœuds) | ε = max(0,05 ; ε_max − steps·decr) [`dqn.eps_min`] |
+| Q3 | Décroissance de ε | ε = ε_max − steps·decr | ε_max effectif = ε_max + decr·rss : ε reste à 1 jusqu'au pas 400 puis décroît | formule de R par défaut ; variante des auteurs [`dqn.eps_schedule: authors`] |
+| Q4 | Codage de l'état | 1 neurone d'entrée | indice brut de la paire (0 à 505 / 0 à 2255), non normalisé | indice ramené à [0, 1] (décision Q3) ; `scalar_raw` et `onehot` disponibles [`dqn.state_encoding`] |
+| Q5 | État suivant | « la paire suivante », non précisé | successeur déterministe en « zig-zag » de l'indice, indépendant de l'action ; épisode = 30 pas ; pas de masque terminal | idem [`dqn.next_state`] |
+| Q6 | Récompense | R = β₁/b̂w + β₂d̂ + β₃l̂ | 1 + n(1/bwa) + n(d) + n(l), Min-Max **par paire** sur ses k chemins vers [0, 100], valeur 50 si tous égaux, bwa plancher 0,001 | forme des auteurs (décision Q2) ; forme littérale de R disponible [`reward.form: report`] |
+| Q7 | Réseau cible | copié tous les tup pas | **bogue** : `update_target_network()` remplace une liste que le modèle ne lit pas ; le réseau cible garde ses poids initiaux aléatoires | synchronisation correcte |
+| Q8 | Hyperparamètres non publiés | — | Adam lr = 0,01, mémoire 100 000, perte MSE moyenne sur le mini-lot | idem |
+| Q9 | Épisodes en fonctionnement | 200 × 30 pour le réglage seulement | 40 épisodes (23 nœuds), 50 (48 nœuds), nouvel agent à chaque cycle | idem [`dqn.episodes: auto`, `dqn.warm_start`] |
+| Q10 | Cadre logiciel | TensorFlow 2.2 | TensorFlow 2.2 | PyTorch (TF 2.2 n'existe pas pour Python 3.12) ; mêmes initialisation (Glorot uniforme), activation et optimiseur |
+
+## 3. Mesures (Processing Module)
+
+| # | Sujet | A / R | C (constaté) | Notre choix |
+|---|---|---|---|---|
+| M1 | Perte d'un lien | l = (btx_t1 − brx_t2)/btx_t1, en octets | paquets **cumulés depuis le démarrage** : (tx_pkts − rx_pkts)/tx_pkts | octets émis et reçus **pendant l'intervalle** [t1, t2] (seule lecture cohérente de la formule avec des compteurs cumulés) [`processing.loss_formula`] |
+| M2 | Débit utilisé | bwu = (b_t2 − b_t1)/p | (Δtx + Δrx)/p par port, puis min des deux extrémités pour bwa | octets émis par le port amont [`processing.used_bw_direction`] |
+| M3 | Unités | — | kbit/s, ms, pourcentages | Mbit/s, ms, ratio dans [0, 1] |
+| M4 | Bornage des mesures | — | bwa plancher 0,001 | perte bornée à [0, 1], bwa > 0,001, délai ≥ 0 ; chaque bornage est compté et publié (`clamps`) |
+
+## 4. Algorithmes de comparaison
+
+| # | Sujet | A / R | C (constaté) | Notre choix |
+|---|---|---|---|---|
+| B1 | Poids de Dijkstra_bw | « bande passante disponible » | 1/bwa (plancher 0,005) | 1/bwa |
+| B2 | Poids de Dijkstra_comp | Éq. 9 : 1/bwa + d + l | n(1/bwa) + n(d) + n(l), Min-Max **sur tous les liens** vers [0, 100] (avec appariement des valeurs par ordre d'insertion de trois dictionnaires) | forme des auteurs, cohérente avec Q6 ; Éq. 9 brute disponible [`baselines.comp_form: equation9`] |
+| B3 | Mise à jour Q de RSIR (chemins) | Éq. 1 : R + γ·min Q(s′) | **bogue** : `np.argmin` (un indice) au lieu de `np.min` (une valeur) | formule correcte |
+| B4 | Exploration de RSIR | ε-greedy | ε = 0,8 utilisé comme probabilité d'**exploiter** ; α = 0,98 en fonctionnement (0,9 au réglage) ; Q initialisée aléatoirement ; 800 épisodes (23 nœuds), 2 500 (48 nœuds) | idem |
+| B5 | Stretch | rapport des longueurs | rapport des **nombres de nœuds** | rapport des **nombres de sauts** |
+
+## 5. Environnement
+
+| # | Sujet | Article | Ici |
+|---|---|---|---|
+| E1 | Plan de données | Mininet 2.2.2, OVS 2.3.1, Ubuntu 14.04, VM 8 Go | Mininet 2.3.0, OVS 4.0, Kali 2026.1, machine nue |
+| E2 | Contrôleur | Ryu, Python 3.5 | Ryu 4.34, Python 3.9 (venv isolé), sans modifier `switches.py` |
+| E3 | Simulateur | — | backend `sim` (modèle fluide, voir `docs/sim_model.md`) ; ses résultats sont toujours étiquetés « simulé » et jamais mélangés aux résultats Mininet |

@@ -1,0 +1,21 @@
+# 8-node debug topology (our own design, not from the paper).
+# A ring plus four chords: every pair has several loop-free paths, links have mixed
+# capacities and configured delays so that the delay probes and throughput
+# measurements can be validated against known values in Phase 4.
+name: debug8
+description: "Anneau de 8 commutateurs + 4 cordes, capacités et délais variés (topologie de test)"
+source: "DRSIR project (INSAT RT4), designed for validation"
+nodes: [1, 2, 3, 4, 5, 6, 7, 8]
+links:
+  - {u: 1, v: 2, capacity_mbps: 10, delay_ms: 2}
+  - {u: 2, v: 3, capacity_mbps: 10, delay_ms: 5}
+  - {u: 3, v: 4, capacity_mbps: 5,  delay_ms: 2}
+  - {u: 4, v: 5, capacity_mbps: 10, delay_ms: 10}
+  - {u: 5, v: 6, capacity_mbps: 10, delay_ms: 2}
+  - {u: 6, v: 7, capacity_mbps: 5,  delay_ms: 5}
+  - {u: 7, v: 8, capacity_mbps: 10, delay_ms: 2}
+  - {u: 1, v: 8, capacity_mbps: 2,  delay_ms: 10}
+  - {u: 1, v: 5, capacity_mbps: 5,  delay_ms: 5}
+  - {u: 2, v: 6, capacity_mbps: 2,  delay_ms: 2}
+  - {u: 3, v: 7, capacity_mbps: 10, delay_ms: 10}
+  - {u: 4, v: 8, capacity_mbps: 5,  delay_ms: 5}

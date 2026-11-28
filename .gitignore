@@ -1,0 +1,15 @@
+# environments
+.venv/
+.venv-ryu/
+__pycache__/
+*.pyc
+.pytest_cache/
+# third-party code and data (no licence: never committed, see docs/PLAN.md)
+third_party/
+data/
+# per-run outputs
+runs/
+runs_*.log
+# documents we do not redistribute
+DRSIR_A_Deep_Reinforcement_Learning*.pdf
+PROMPT_CLAUDE_CODE_DRSIR.md
