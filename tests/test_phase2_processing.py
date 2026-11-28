@@ -229,3 +229,28 @@ def test_build_produces_path_state_document(proc):
     assert entry["loss"] == pytest.approx([0.0, 0.1])
     assert doc["k"] == 20 and doc["clamps"]["bwa_low"] == 1
     assert set(doc["links"]) == {"1-2", "2-1", "2-3", "3-2", "1-3", "3-1"}
+
+
+def test_loss_from_pair_rule_counters_flow_offered():
+    """Mininet drops in the egress qdisc BEFORE the port tx counter: the offered bytes come from
+    the pair rules that output to the port. On switch 1, port 2 faces switch 2. Rules outputting
+    to port 2: (1,2) +4e6 B and (1,4), new, 2.25e6 B -> offered 6.25e6 B; rule (1,3) uses port 3.
+    Switch 2 received 5e6 B on port 2 -> loss 0.2 (port tx would have shown fewer bytes)."""
+    nd = triangle_nd()
+    nd["port_stats"][0]["switches"]["1"]["flows"] = {"1-2": [2, 1_000_000, 0], "1-3": [3, 0, 0]}
+    nd["port_stats"][1]["switches"]["1"]["flows"] = {"1-2": [2, 5_000_000, 0], "1-4": [2, 2_250_000, 0],
+                                                     "1-3": [3, 9_000_000, 0]}
+    nd["port_stats"][1]["switches"]["2"]["ports"]["2"]["rx_bytes"] = 5_000_000
+    auto = PathStateProcessor(k=20).link_metrics(nd)
+    assert auto[(1, 2)]["loss"] == pytest.approx(0.2)                 # (6.25e6 - 5e6) / 6.25e6
+    assert auto[(1, 2)]["bwu_mbps"] == pytest.approx(5.0)            # bwu still from the port tx counter
+    forced = PathStateProcessor(k=20, loss_formula="interval_bytes").link_metrics(nd)
+    assert forced[(1, 2)]["loss"] == pytest.approx((6.25e6 - 5e6) / 6.25e6)
+    # without rule counters (sim backend) auto falls back to the report's port formula
+    assert PathStateProcessor(k=20).link_metrics(triangle_nd())[(1, 2)]["loss"] == pytest.approx(0.10)
+
+
+def test_offered_bytes_handles_counter_reset():
+    prev = {"1-2": [2, 900, 0]}
+    curr = {"1-2": [2, 100, 0], "5-2": [2, 50, 0], "7-2": [3, 999, 0]}
+    assert PathStateProcessor.offered_bytes(prev, curr, 2) == 150     # reset rule counts 100, new rule 50

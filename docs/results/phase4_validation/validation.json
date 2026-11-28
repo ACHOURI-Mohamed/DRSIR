@@ -1,0 +1,213 @@
+{
+ "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261128-233917-mininet-debug8-dijkstra_hops",
+ "checks": {
+  "1a_bootstrap": {
+   "ok": true,
+   "event": {
+    "t": 1795905560.407322,
+    "kind": "bootstrap",
+    "n_routes": 56,
+    "t_inst": 0.015434026718139648,
+    "discovery_complete": true,
+    "t_since_start": 2.227506399154663
+   }
+  },
+  "1b_pingall": {
+   "ok": true,
+   "loss_percent": 0.0
+  },
+  "2_topology_tuples": {
+   "ok": true,
+   "discovered": 24,
+   "expected": 24,
+   "missing": [],
+   "extra": []
+  },
+  "3_delay": {
+   "ok": true,
+   "links": [
+    {
+     "link": "1->2",
+     "configured_ms": 2.0,
+     "measured_ms": 2.592,
+     "ok": true
+    },
+    {
+     "link": "1->5",
+     "configured_ms": 5.0,
+     "measured_ms": 5.528,
+     "ok": true
+    },
+    {
+     "link": "1->8",
+     "configured_ms": 10.0,
+     "measured_ms": 10.115,
+     "ok": true
+    },
+    {
+     "link": "2->1",
+     "configured_ms": 2.0,
+     "measured_ms": 2.999,
+     "ok": true
+    },
+    {
+     "link": "2->3",
+     "configured_ms": 5.0,
+     "measured_ms": 5.269,
+     "ok": true
+    },
+    {
+     "link": "2->6",
+     "configured_ms": 2.0,
+     "measured_ms": 2.334,
+     "ok": true
+    },
+    {
+     "link": "3->2",
+     "configured_ms": 5.0,
+     "measured_ms": 5.546,
+     "ok": true
+    },
+    {
+     "link": "3->4",
+     "configured_ms": 2.0,
+     "measured_ms": 2.382,
+     "ok": true
+    },
+    {
+     "link": "3->7",
+     "configured_ms": 10.0,
+     "measured_ms": 10.161,
+     "ok": true
+    },
+    {
+     "link": "4->3",
+     "configured_ms": 2.0,
+     "measured_ms": 2.201,
+     "ok": true
+    },
+    {
+     "link": "4->5",
+     "configured_ms": 10.0,
+     "measured_ms": 10.145,
+     "ok": true
+    },
+    {
+     "link": "4->8",
+     "configured_ms": 5.0,
+     "measured_ms": 5.169,
+     "ok": true
+    },
+    {
+     "link": "5->1",
+     "configured_ms": 5.0,
+     "measured_ms": 5.36,
+     "ok": true
+    },
+    {
+     "link": "5->4",
+     "configured_ms": 10.0,
+     "measured_ms": 9.865,
+     "ok": true
+    },
+    {
+     "link": "5->6",
+     "configured_ms": 2.0,
+     "measured_ms": 2.103,
+     "ok": true
+    },
+    {
+     "link": "6->2",
+     "configured_ms": 2.0,
+     "measured_ms": 2.17,
+     "ok": true
+    },
+    {
+     "link": "6->5",
+     "configured_ms": 2.0,
+     "measured_ms": 2.282,
+     "ok": true
+    },
+    {
+     "link": "6->7",
+     "configured_ms": 5.0,
+     "measured_ms": 5.036,
+     "ok": true
+    },
+    {
+     "link": "7->3",
+     "configured_ms": 10.0,
+     "measured_ms": 9.935,
+     "ok": true
+    },
+    {
+     "link": "7->6",
+     "configured_ms": 5.0,
+     "measured_ms": 4.81,
+     "ok": true
+    },
+    {
+     "link": "7->8",
+     "configured_ms": 2.0,
+     "measured_ms": 2.019,
+     "ok": true
+    },
+    {
+     "link": "8->1",
+     "configured_ms": 10.0,
+     "measured_ms": 10.108,
+     "ok": true
+    },
+    {
+     "link": "8->4",
+     "configured_ms": 5.0,
+     "measured_ms": 5.0,
+     "ok": true
+    },
+    {
+     "link": "8->7",
+     "configured_ms": 2.0,
+     "measured_ms": 1.87,
+     "ok": true
+    }
+   ],
+   "echo_rtt_ms": {
+    "1": 0.6418228149414062,
+    "7": 0.9436607360839844,
+    "3": 0.9634494781494141,
+    "8": 0.9319782257080078,
+    "4": 0.9756088256835938,
+    "2": 0.9975433349609375,
+    "5": 0.9517669677734375,
+    "6": 0.9393692016601562
+   },
+   "ping_h1_h2": "rtt min/avg/max/mdev = 4.061/4.307/4.822/0.232 ms"
+  },
+  "4_throughput": {
+   "ok": true,
+   "measured_mbps": 5.145,
+   "expected_mbps": 5.143,
+   "rel_error": 0.0004,
+   "bwa_mbps": 4.855
+  },
+  "5_loss": {
+   "ok": true,
+   "rule_counter_loss": 0.5147,
+   "end_to_end_loss": 0.5133,
+   "paper_port_counter_loss": 0.0,
+   "port_tx_dropped": 0,
+   "link_bwu_mbps": 2.0,
+   "note": "tolerance 5 points vs receiver ground truth; the port formula is reported, not used"
+  },
+  "6_dump_flows": {
+   "ok": true,
+   "route_rules_s1": 13,
+   "sample": [
+    " cookie=0x11, duration=121.961s, table=0, n_packets=120, n_bytes=7200, priority=65000,dl_type=0x88cc actions=CONTROLLER:65535",
+    " cookie=0x22, duration=121.961s, table=0, n_packets=24, n_bytes=2352, priority=200,ip,nw_dst=10.0.0.1 actions=output:1",
+    " cookie=0xd5, duration=120.595s, table=0, n_packets=11761, n_bytes=17765664, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.2 actions=output:2"
+   ]
+  }
+ },
+ "dump_flows_s1": "OFPST_FLOW reply (OF1.3) (xid=0x2):\n cookie=0x11, duration=121.961s, table=0, n_packets=120, n_bytes=7200, priority=65000,dl_type=0x88cc actions=CONTROLLER:65535\n cookie=0x22, duration=121.961s, table=0, n_packets=24, n_bytes=2352, priority=200,ip,nw_dst=10.0.0.1 actions=output:1\n cookie=0xd5, duration=120.595s, table=0, n_packets=11761, n_bytes=17765664, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.2 actions=output:2\n cookie=0xd5, duration=120.595s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.5 actions=output:3\n cookie=0xd5, duration=120.595s, table=0, n_packets=13246, n_bytes=20025124, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.8 actions=output:4\n cookie=0xd5, duration=120.595s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.2,nw_dst=10.0.0.5 actions=output:3\n cookie=0xd5, duration=120.595s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.2,nw_dst=10.0.0.8 actions=output:4\n cookie=0xd5, duration=120.594s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.5,nw_dst=10.0.0.2 actions=output:2\n cookie=0xd5, duration=120.594s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.5,nw_dst=10.0.0.8 actions=output:4\n cookie=0xd5, duration=120.594s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.8,nw_dst=10.0.0.2 actions=output:2\n cookie=0xd5, duration=120.594s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.8,nw_dst=10.0.0.5 actions=output:3\n cookie=0xd5, duration=120.588s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.3 actions=output:2\n cookie=0xd5, duration=120.588s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.4 actions=output:3\n cookie=0xd5, duration=120.588s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.6 actions=output:2\n cookie=0xd5, duration=120.588s, table=0, n_packets=2, n_bytes=196, priority=100,ip,nw_src=10.0.0.1,nw_dst=10.0.0.7 actions=output:4\n"
+}

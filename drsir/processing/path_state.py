@@ -43,7 +43,7 @@ class ClampCounter:
 class PathStateProcessor:
     def __init__(self, k: int = 20, loss_formula: str = "interval_bytes", used_bw_direction: str = "tx",
                  min_bwa_mbps: float = 0.001, clamp: bool = True):
-        if loss_formula not in ("interval_bytes", "cumulative_packets"):
+        if loss_formula not in ("auto", "interval_bytes", "flow_offered", "cumulative_packets"):
             raise ValueError(loss_formula)
         if used_bw_direction not in ("tx", "tx_plus_rx"):
             raise ValueError(used_bw_direction)
@@ -126,12 +126,32 @@ class PathStateProcessor:
             d_tx, d_rx_v, d_rx_u = max(d_tx, 0), max(d_rx_v, 0), max(d_rx_u, 0)
         moved = d_tx + (d_rx_u if self.used_bw_direction == "tx_plus_rx" else 0)
         bwu = moved * 8.0 / p / 1e6 if p > 0 else 0.0
-        if self.loss_formula == "interval_bytes":
+        formula = self.loss_formula
+        if formula == "auto":
+            formula = "flow_offered" if "flows" in su_curr else "interval_bytes"
+        if formula == "flow_offered":
+            offered = self.offered_bytes(su_prev.get("flows", {}), su_curr.get("flows", {}), pu)
+            loss = (offered - d_rx_v) / offered if offered > 0 else 0.0
+        elif formula == "interval_bytes":
             loss = (d_tx - d_rx_v) / d_tx if d_tx > 0 else 0.0
         else:  # authors' code: cumulative packet counters since start-up
             tx = pu_curr["tx_packets"]
             loss = (tx - pv_curr["rx_packets"]) / tx if tx > 0 else 0.0
         return bwu, loss
+
+    @staticmethod
+    def offered_bytes(prev_flows: Dict[str, Any], curr_flows: Dict[str, Any], port: int) -> float:
+        """Bytes handed to `port` during the interval = sum of the byte-counter increments of the
+        pair rules that currently output to that port. A rule that is new (or whose counter went
+        backwards) contributes its whole current count. Rules deleted during the interval are lost,
+        so right after a route change the offered load (hence the loss) can be underestimated."""
+        total = 0.0
+        for key, (out_port, nbytes, _pk) in curr_flows.items():
+            if int(out_port) != int(port):
+                continue
+            before = prev_flows.get(key)
+            total += nbytes - before[1] if before is not None and nbytes >= before[1] else nbytes
+        return total
 
     # ------------------------------------------------------------------ path metrics (E.2.2)
     @staticmethod

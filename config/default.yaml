@@ -18,12 +18,16 @@ monitoring:
   t_chad: 1.0               # periodic topology check (paper III); PortStatus events are handled immediately too
   lldp_ethertype: 0x88cc
   probe_period: 10.0        # delay probes sent once per t_mon by default
-  echo_samples: 1
+  echo_samples: 3           # echo RTT = min of n samples (measured before the LLDP burst)
+  lldp_rounds: 3            # LLDP time = min of n paced probe rounds
 
 processing:
   k: 20                     # candidate paths per pair (Table I)
   k_paths_weight: hops      # hop count, loop-free (networkx shortest_simple_paths)
-  loss_formula: interval_bytes   # interval_bytes (report: deltas over p) | cumulative_packets (authors' code)
+  loss_formula: auto        # auto: flow_offered if rule counters are present (Mininet), else interval_bytes
+                            # interval_bytes: report formula with port tx/rx counters over [t1,t2]
+                            # flow_offered: btx = bytes matched by the pair rules sent to the port (before the queue)
+                            # cumulative_packets: authors' code
   used_bw_direction: tx     # tx: bwu from the transmitting port | tx_plus_rx (authors' code)
   min_bwa_mbps: 0.001       # clamp: available bandwidth strictly above zero
   clamp: true               # clamp loss to [0,1], bwa > 0, delay >= 0 and count clampings

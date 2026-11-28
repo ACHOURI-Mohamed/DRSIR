@@ -13,8 +13,9 @@ a reproduction of the paper's evaluation.
 - Phase 1 (skeleton + simulator) done.
 - Phase 2 (Processing Module, 17 hand-computed tests) done.
 - Phase 3 (DQN, Algorithm 1, Fig. 2 sweep on sim, results in docs/results/fig2-*) done.
-- Next: Phase 4 (Mininet + Ryu apps), blocked until the user runs the system install.
-- The user still has to run `sudo bash scripts/install_system.sh` in a real terminal (the `!` prefix cannot prompt for sudo). It is needed before Phase 4.
+- Phase 4 (Mininet + Ryu apps) done: validation on debug8 passes (docs/results/phase4_validation).
+- Next: Phase 5 (closed loop on geant23 + link failures).
+- System install done (Mininet 2.3.0, OVS 4.0.0). The data plane runs as a root daemon: `sudo bash scripts/dataplane.sh` (API 127.0.0.1:8051, token runs/.dataplane/token). Restart it only when its own code changes (dataplane_daemon.py, mininet_net.py, udpgen.py).
 
 ## Rules from the user
 - Work phase by phase. At the end of each phase: run the tests, show evidence, commit, continue.
@@ -66,3 +67,9 @@ Each run goes to `runs/<stamp>-<label>/`, which holds `config.resolved.json` and
 - Fig. 2 sweep: `uv run python -m drsir.experiments.sweep --topology geant23 --repeats 10 [--set dqn.state_encoding=onehot]`. Use `--replot DIR` to redraw from the raw CSV.
 - Key finding: with the paper's scalar input, the DQN picks ~1 path index for all pairs. One-hot fixes it. Details in docs/ecarts.md §6.
 - Shell is zsh: `$var` holding several words is NOT split. Use bash -c or arrays for loops over argument strings.
+
+## Mininet stack
+- `uv run python -m drsir.launcher start --backend mininet --topology debug8 --algorithm dijkstra_hops [--no-knowledge]`, `... launcher stop`
+- Validation: `uv run python -m drsir.experiments.validate_mininet`
+- Measurement facts (validated): queue drops are invisible to port tx counters, so loss uses pair-rule byte counters (`loss_formula: auto`). Echo/LLDP use min-of-3 samples.
+- Ryu apps: drsir/monitoring/ryu_monitor.py (DrsirMonitor), drsir/installation/ryu_install.py (DrsirInstaller). Cookies: LLDP 0x11, host 0x22, routes 0xd5.
