@@ -11,7 +11,8 @@ a reproduction of the paper's evaluation.
 ## Current phase
 - Phase 0 done (plan approved).
 - Phase 1 (skeleton + simulator) done.
-- Next: Phase 2 (Processing Module tests), then Phase 3 (DQN).
+- Phase 2 (Processing Module, 17 hand-computed tests) done.
+- Next: Phase 3 (DQN agent, Algorithm 1, Fig. 2 sweep on sim).
 - The user still has to run `sudo bash scripts/install_system.sh` in a real terminal (the `!` prefix cannot prompt for sudo). It is needed before Phase 4.
 
 ## Rules from the user
