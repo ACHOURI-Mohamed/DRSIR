@@ -16,8 +16,8 @@ a reproduction of the paper's evaluation.
 - Phase 4 (Mininet + Ryu apps) done: validation on debug8 passes (docs/results/phase4_validation).
 - Phase 5 (closed loop + failures on Mininet GÉANT-23) done: docs/results/phase5_closed_loop.
 - Phase 6 (RSIR + Dijkstra baselines on both backends) done.
-- Phase 8 code (campaign runner + report) written; quick sim campaign done; quick Mininet campaign running.
-- Phase 7 dashboard written and browser-verified on sim (headless Chromium via Playwright); Mininet check pending.
+- Phase 8: quick campaigns done on both backends (docs/results/campaign-quick-*); standard Mininet campaign launched 2026-11-29 ~00:50 (log runs/campaign-standard-mininet.log, resumable).
+- Phase 7 dashboard verified in a browser on sim AND Mininet (Playwright + system Chromium).
 - System install done (Mininet 2.3.0, OVS 4.0.0). The data plane runs as a root daemon: `sudo bash scripts/dataplane.sh` (API 127.0.0.1:8051, token runs/.dataplane/token). Restart it only when its own code changes (dataplane_daemon.py, mininet_net.py, udpgen.py).
 
 ## Rules from the user

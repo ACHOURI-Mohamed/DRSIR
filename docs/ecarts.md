@@ -18,6 +18,8 @@ Légende : **A** = article, **R** = notre rapport, **C** = code des auteurs.
 | D4 | Échelle du trafic GÉANT | capacités divisées par 100, échelle du trafic non dite | commentaire `/100 to scale to mininet` dans le script | matrice × 0,01 [`traffic.tm_scale: auto`] |
 | D5 | Totaux des matrices à 48 nœuds | axe de la Fig. 5 : 12 348 à 18 522 Mbit/s | scripts iperf3 : 5 647 à 8 471 Mbit/s, rapport constant 2,187 | débits des scripts des auteurs (lus dans le texte des scripts, jamais via `pickle`) |
 | D6 | Délai de propagation, taille de file, débit des liens hôtes | non précisés | aucun script de topologie Mininet publié | 0 ms, file Linux par défaut (1000 paquets), liens hôtes non bridés [`sim.queue_pkts`, `delay_ms` par lien] |
+| D8 | Échelle du trafic à 48 nœuds | liens à 100 Mbit/s, trafic des matrices (6 à 8,5 Gbit/s) | — | capacités **et** trafic multipliés par 0,1 (liens à 10 Mbit/s, 0,6 à 0,85 Gbit/s) : mesuré, le générateur reste exact jusqu'à 1,7 Gbit/s (99,5 à 100,6 % du trafic demandé) et la perte moyenne des liens ne dépend pas de l'échelle (0,110 à 0,112 entre 0,05 et 0,2). Les rapports d'utilisation sont donc conservés [`traffic.scale: auto`] |
+| D9 | Générateur de trafic | iperf3 UDP sans régulation, un serveur par flux | — | `udpgen` : un émetteur et un récepteur par hôte (1 568 flux à 48 nœuds), rafales non régulées toutes les 5 ms ; numéros de séquence et horodatages pour une vérité terrain de bout en bout |
 | D7 | Licence | — | aucun fichier de licence dans les dépôts | rien n'est copié dans le dépôt : `scripts/fetch_data.sh` télécharge et convertit dans `data/` (ignoré par git) |
 
 ## 2. Agent DQN (Algorithme 1)
@@ -33,6 +35,7 @@ Légende : **A** = article, **R** = notre rapport, **C** = code des auteurs.
 | Q7 | Réseau cible | copié tous les tup pas | **bogue** : `update_target_network()` remplace une liste que le modèle ne lit pas ; le réseau cible garde ses poids initiaux aléatoires | synchronisation correcte |
 | Q8 | Hyperparamètres non publiés | — | Adam lr = 0,01, mémoire 100 000, perte MSE moyenne sur le mini-lot | idem |
 | Q9 | Épisodes en fonctionnement | 200 × 30 pour le réglage seulement | 40 épisodes (23 nœuds), 50 (48 nœuds), nouvel agent à chaque cycle | idem [`dqn.episodes: auto`, `dqn.warm_start`] |
+| Q11 | Amélioration proposée (hors article) | — | — | `drsir_onehot` : état codé en one-hot et 200 épisodes par cycle (le balayage de la Fig. 2 montre qu'il faut environ 200 épisodes en one-hot) ; t_lear ≈ 4 s (23 nœuds) et 6,5 s (48 nœuds), toujours inférieur à t_mon |
 | Q10 | Cadre logiciel | TensorFlow 2.2 | TensorFlow 2.2 | PyTorch (TF 2.2 n'existe pas pour Python 3.12) ; mêmes initialisation (Glorot uniforme), activation et optimiseur |
 
 ## 3. Mesures (Processing Module)
@@ -42,7 +45,7 @@ Légende : **A** = article, **R** = notre rapport, **C** = code des auteurs.
 | M1 | Perte d'un lien | l = (btx_t1 − brx_t2)/btx_t1, en octets | paquets **cumulés depuis le démarrage** : (tx_pkts − rx_pkts)/tx_pkts | octets émis et reçus **pendant l'intervalle** [t1, t2] (seule lecture cohérente de la formule avec des compteurs cumulés) [`processing.loss_formula`] |
 | M2 | Débit utilisé | bwu = (b_t2 − b_t1)/p | (Δtx + Δrx)/p par port, puis min des deux extrémités pour bwa | octets émis par le port amont [`processing.used_bw_direction`] |
 | M3 | Unités | — | kbit/s, ms, pourcentages | Mbit/s, ms, ratio dans [0, 1] |
-| M5 | **Perte sur Mininet** | btx = octets émis | — | **mesuré et prouvé** (validation Phase 4, `docs/results/phase4_validation`) : Mininet jette les paquets dans la file HTB **avant** le compteur d'émission du port (et OVS `tx_dropped` reste à 0) ; la formule du rapport lit **0,0 %** sur un lien saturé dont la perte réelle est **51,3 %** (mesurée par les récepteurs). btx est donc pris sur les compteurs d'octets des règles de paire qui sortent vers ce port (octets remis au port avant la file, toujours en OpenFlow) : **51,5 %**. Les règles existantes sont modifiées (MODIFY_STRICT) et non réécrites, pour garder leurs compteurs. Sur le simulateur, la formule des ports reste utilisée [`processing.loss_formula: auto`] |
+| M5 | **Perte sur Mininet** | btx = octets émis | — | **mesuré et prouvé** (validation Phase 4, `docs/results/phase4_validation`) : Mininet jette les paquets dans la file HTB **avant** le compteur d'émission du port (et OVS `tx_dropped` reste à 0) ; la formule du rapport lit **0,0 %** sur un lien saturé dont la perte réelle est **51,3 %** (mesurée par les récepteurs). btx est donc pris sur les compteurs d'octets des règles de paire qui sortent vers ce port (octets remis au port avant la file, toujours en OpenFlow) : **51,5 %**. Les règles existantes sont modifiées (MODIFY_STRICT) et non réécrites, pour garder leurs compteurs. Sur le simulateur, la formule des ports reste utilisée [`processing.loss_formula: auto`]. **Limite** : quand les routes changent à chaque cycle, une règle qui change de port en cours d'intervalle compte tous ses octets sur le nouveau port, ce qui peut surestimer la perte (ex. : DRSIR one-hot sur GÉANT, 6,1 % de perte par lien contre 0 % mesuré par les récepteurs). La colonne « perte e2e » (vérité terrain des récepteurs) fait foi dans ce cas |
 | M6 | Estimation du délai | une sonde LLDP et un echo | — | minimum de 3 echos (mesurés avant les sondes LLDP) et de 3 tournées LLDP espacées : avec une seule mesure en rafale, les echos attendaient derrière les packet-in LLDP et le délai était sous-estimé de 0,2 à 1,7 ms ; après correction, les 24 liens de debug8 sont à ±1 ms des délais configurés [`monitoring.echo_samples`, `monitoring.lldp_rounds`] |
 | M4 | Bornage des mesures | — | bwa plancher 0,001 | perte bornée à [0, 1], bwa > 0,001, délai ≥ 0 ; chaque bornage est compté et publié (`clamps`) |
 
@@ -96,3 +99,9 @@ et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/s
    pour 506 paires) est mesuré à part (`t_proc`) et inclus dans le total.
 8. **Oscillation en boucle fermée** : avec l'encodage scalaire, les 506 routes changent presque à chaque
    cycle (stretch qui alterne entre 1,0 et 1,6 à 2,5), conséquence directe du point 2.
+
+## 7. Tableau de bord
+
+Le graphe de topologie est dessiné en SVG. Cytoscape.js ne sert qu'au calcul de la disposition (mode sans
+affichage) : son moteur de rendu canvas laissait parfois les nœuds et les étiquettes vides au premier
+chargement du navigateur, ce qui n'est pas acceptable en démonstration.
