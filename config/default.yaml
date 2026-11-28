@@ -82,7 +82,7 @@ sim:
   burst_cv: 0.3             # per-flow, per-interval lognormal rate variation (models unpaced UDP bursts)
   controller_delay_ms: 0.5  # one-way controller<->switch delay used to synthesise echo/LLDP timings
   measurement_noise_ms: 0.05
-  realtime: false           # true: sleep so that one cycle lasts t_mon wall-clock seconds (dashboard)
+  speedup: 1.0              # sim_daemon: cycles every t_mon / speedup wall-clock seconds
 
 traffic:
   generator: udpgen         # udpgen | iperf3
@@ -97,3 +97,7 @@ dashboard:
 dataplane_api:
   host: 127.0.0.1
   port: 8051
+
+sim_api:
+  host: 127.0.0.1
+  port: 8052

@@ -77,3 +77,11 @@ class DataPlaneClient:
 
     def dumpflows(self, switch: int) -> str:
         return self.call("/check/dumpflows", {"switch": switch})["output"]
+
+
+def backend_client(cfg) -> DataPlaneClient:
+    """Client for the running backend: Mininet daemon (8051) or sim daemon (8052)."""
+    if cfg.get("backend") == "sim":
+        return DataPlaneClient(port=int(cfg.get("sim_api", {}).get("port", 8052)),
+                               token_path=os.path.join(REPO_ROOT, "runs", ".simnet", "token"))
+    return DataPlaneClient(port=int(cfg["dataplane_api"]["port"]))

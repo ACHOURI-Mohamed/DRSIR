@@ -87,3 +87,12 @@ et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/s
    s'explique par le point 2.
 5. **Temps d'apprentissage** : 0,5 à 0,9 s par exécution de l'Algorithme 1 en fonctionnement (40 épisodes,
    GÉANT), contre 5,3 s dans l'article (machine et cadre logiciel différents).
+
+7. **Temps de réaction mesurés sur Mininet** (GÉANT-23, TM-11, DRSIR, 3 pannes + 3 rétablissements,
+   `docs/results/phase5_closed_loop`) : t_chad = 0,020 s, t_lear = 0,556 s, t_inst = 0,018 s, réaction
+   de bout en bout = 1,21 s (article : 1 s + 5,3 s + 1,6 s = 7,9 s). La détection passe par les messages
+   OpenFlow PortStatus (immédiats) ; le t_chad = 1 s de l'article correspond à une période de scrutation
+   (la nôtre, à 1 s, sert de filet de sécurité). Le recalcul des k chemins après le changement (≈ 0,5 s
+   pour 506 paires) est mesuré à part (`t_proc`) et inclus dans le total.
+8. **Oscillation en boucle fermée** : avec l'encodage scalaire, les 506 routes changent presque à chaque
+   cycle (stretch qui alterne entre 1,0 et 1,6 à 2,5), conséquence directe du point 2.

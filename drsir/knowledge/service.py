@@ -22,7 +22,9 @@ ALGORITHMS = ("drsir", "rsir") + DIJKSTRA_VARIANTS
 
 
 def _links_from_doc(ps: Dict[str, Any]) -> Dict[Tuple[int, int], Dict[str, float]]:
-    return {split_pair(k): v for k, v in ps["links"].items()}
+    """Directed link metrics, restricted to links known in both directions."""
+    links = {split_pair(k): v for k, v in ps["links"].items()}
+    return {(u, v): m for (u, v), m in links.items() if (v, u) in links}
 
 
 class KnowledgeService:

@@ -170,9 +170,12 @@ class PathStateProcessor:
     # ------------------------------------------------------------------ k shortest paths (E.2.4)
     @staticmethod
     def graph_from_links(links: Sequence[Sequence[int]], switches: Sequence[int]) -> nx.Graph:
+        """Undirected graph of the links discovered in BOTH directions (a link being rediscovered
+        is usable only once each end has seen the other's probe)."""
+        directed = {(l[0], l[2]) for l in links}
         g = nx.Graph()
         g.add_nodes_from(sorted(switches))
-        g.add_edges_from(sorted({(min(l[0], l[2]), max(l[0], l[2])) for l in links}))
+        g.add_edges_from(sorted({(min(u, v), max(u, v)) for u, v in directed if (v, u) in directed}))
         return g
 
     def k_shortest_paths(self, graph: nx.Graph, src: int, dst: int) -> List[List[int]]:

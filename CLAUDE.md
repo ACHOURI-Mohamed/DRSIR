@@ -14,7 +14,8 @@ a reproduction of the paper's evaluation.
 - Phase 2 (Processing Module, 17 hand-computed tests) done.
 - Phase 3 (DQN, Algorithm 1, Fig. 2 sweep on sim, results in docs/results/fig2-*) done.
 - Phase 4 (Mininet + Ryu apps) done: validation on debug8 passes (docs/results/phase4_validation).
-- Next: Phase 5 (closed loop on geant23 + link failures).
+- Phase 5 (closed loop + failures on Mininet GÉANT-23) done: docs/results/phase5_closed_loop.
+- Next: Phase 6 (RSIR baseline + all algorithms on both backends).
 - System install done (Mininet 2.3.0, OVS 4.0.0). The data plane runs as a root daemon: `sudo bash scripts/dataplane.sh` (API 127.0.0.1:8051, token runs/.dataplane/token). Restart it only when its own code changes (dataplane_daemon.py, mininet_net.py, udpgen.py).
 
 ## Rules from the user
@@ -73,3 +74,6 @@ Each run goes to `runs/<stamp>-<label>/`, which holds `config.resolved.json` and
 - Validation: `uv run python -m drsir.experiments.validate_mininet`
 - Measurement facts (validated): queue drops are invisible to port tx counters, so loss uses pair-rule byte counters (`loss_formula: auto`). Echo/LLDP use min-of-3 samples.
 - Ryu apps: drsir/monitoring/ryu_monitor.py (DrsirMonitor), drsir/installation/ryu_install.py (DrsirInstaller). Cookies: LLDP 0x11, host 0x22, routes 0xd5.
+- Closed loop: `uv run python -m drsir.experiments.closed_loop --backend mininet|sim --topology geant23 --algorithm drsir --tm TM-11 --cycles 6 --failures 3`
+- Knowledge process reads detected changes from events.jsonl (never lost when a periodic doc overwrites network_data.json).
+- The user gave sudo permission on 2026-11-28 for autonomous work (password NOT stored anywhere). Use it only to restart the data-plane daemon / mn -c.

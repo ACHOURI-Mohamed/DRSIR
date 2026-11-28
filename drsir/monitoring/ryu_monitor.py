@@ -208,7 +208,9 @@ class DrsirMonitor(app_manager.RyuApp):
             self.lldp_ms[key] = min(self.lldp_samples[key])
         new = self.links.get((src, sport)) != (dst, dport)
         self.links[(src, sport)] = (dst, dport)
-        if new and self.samples:   # initial discovery is not a "change"
+        # a link is (re)usable once BOTH directions are known: report the change at that moment only
+        bidirectional = self.links.get((dst, dport)) == (src, sport)
+        if new and bidirectional and self.samples:   # initial discovery is not a "change"
             self._topology_changed("link_up_detected", dpid=src, port=sport, peer=dst)
 
     # ------------------------------------------------------------------ echo RTT

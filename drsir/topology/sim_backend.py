@@ -69,15 +69,15 @@ class SimControlPlane:
             caps["%d-%d" % (v, u)] = c
         return caps
 
-    def write_network_data(self) -> Dict[str, Any]:
+    def write_network_data(self, trigger: str = "periodic", **extra: Any) -> Dict[str, Any]:
         self.seq += 1
         nd = make_network_data(
             seq=self.seq, cycle_id=self.cycle_id, backend="sim", topo_version=self.topo_version,
             switches=self.topo.nodes, links=self.topo.link_tuples(self.net.down),
             hosts={n: HOST_PORT for n in self.topo.nodes}, down=sorted(self.net.down),
             capacities=self._capacities(), samples=self.samples, delay=self.net.probe_delays(),
-            extra={"t_sim": self.net.t,
-                   "truth": {"links": {"%d-%d" % e: v for e, v in self.net.last_link.items()}}},
+            extra=dict({"t_sim": self.net.t, "trigger": trigger, "discovery_complete": True,
+                        "truth": {"links": {"%d-%d" % e: v for e, v in self.net.last_link.items()}}}, **extra),
         )
         self.repos.write_network_data(nd)
         return nd
@@ -102,10 +102,11 @@ class SimControlPlane:
         # modelled detection: next tick of the periodic t_chad check
         phase = (self.net.t % self.t_chad) if self.t_chad > 0 else 0.0
         t_chad = (self.t_chad - phase) if phase > 0 else self.t_chad
-        ev = self.repos.log_event("link_down" if not up else "link_up", u=norm_link(u, v)[0],
-                                  v=norm_link(u, v)[1], backend="sim", t_event=t_event,
-                                  t_chad=t_chad, topo_version=self.topo_version, simulated_timing=True)
-        # the stats window must not mix two topologies: keep counters, re-write topology now
-        nd = self.write_network_data()
-        nd["change_event"] = ev
-        return nd
+        a, b = norm_link(u, v)
+        self.repos.log_event("link_down" if not up else "link_up", u=a, v=b, backend="sim", t_event=t_event,
+                             topo_version=self.topo_version)
+        # modelled detection, t_chad later than the command (simulated timing)
+        change = self.repos.log_event("link_down_detected" if not up else "link_up_detected", dpid=a, peer=b,
+                                      t_detect=t_event + t_chad, t_chad=t_chad, topo_version=self.topo_version,
+                                      simulated_timing=True)
+        return self.write_network_data(trigger="topology_change", change_event=change)

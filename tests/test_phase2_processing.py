@@ -254,3 +254,13 @@ def test_offered_bytes_handles_counter_reset():
     prev = {"1-2": [2, 900, 0]}
     curr = {"1-2": [2, 100, 0], "5-2": [2, 50, 0], "7-2": [3, 999, 0]}
     assert PathStateProcessor.offered_bytes(prev, curr, 2) == 150     # reset rule counts 100, new rule 50
+
+
+def test_half_discovered_link_is_not_a_candidate(proc):
+    """While a restored link is rediscovered, only one direction may be known: it must not be used."""
+    nd = triangle_nd()
+    nd["topology"]["links"] = [l for l in LINKS if (l[0], l[2]) != (3, 1)]   # 1->3 known, 3->1 not yet
+    paths = proc.all_k_paths(nd)
+    assert paths[(1, 3)] == [[1, 2, 3]]
+    doc = proc.build(nd)
+    assert doc["pairs"]["3-1"]["paths"] == [[3, 2, 1]]

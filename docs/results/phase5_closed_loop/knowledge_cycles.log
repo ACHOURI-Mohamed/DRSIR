@@ -1,0 +1,16 @@
+[knowledge] cycle 1 periodic        drsir delay 0.002 ms loss 0.0000 thr 0.000 stretch 2.094 t_lear 2.358 t_inst 0.302 changed 506
+[knowledge] cycle 2 periodic        drsir delay 0.043 ms loss 0.0421 thr 4.715 stretch 1.000 t_lear 0.663 t_inst 0.322 changed 506
+[knowledge] cycle 3 periodic        drsir delay 210.843 ms loss 0.0026 thr 3.479 stretch 1.927 t_lear 0.547 t_inst 0.273 changed 506
+[knowledge] cycle 4 periodic        drsir delay 93.880 ms loss 0.0065 thr 5.269 stretch 1.000 t_lear 0.556 t_inst 0.282 changed 506
+[knowledge] cycle 4 topology_change drsir delay 0.015 ms loss 0.0066 thr 5.389 stretch 1.000 t_lear 0.554 t_inst 0.023 changed 29
+[knowledge] cycle 5 periodic        drsir delay 0.031 ms loss 0.0019 thr 3.501 stretch 1.555 t_lear 0.536 t_inst 0.245 changed 504
+[knowledge] cycle 5 topology_change drsir delay 0.196 ms loss 0.0018 thr 3.410 stretch 1.583 t_lear 0.540 t_inst 0.038 changed 46
+[knowledge] cycle 6 periodic        drsir delay 0.000 ms loss 0.0198 thr 4.501 stretch 1.000 t_lear 0.557 t_inst 0.261 changed 506
+[knowledge] cycle 6 topology_change drsir delay 0.000 ms loss 0.0203 thr 4.613 stretch 1.000 t_lear 0.544 t_inst 0.024 changed 32
+[knowledge] cycle 7 periodic        drsir delay 0.002 ms loss 0.0062 thr 3.432 stretch 1.561 t_lear 0.553 t_inst 0.250 changed 504
+[knowledge] cycle 7 topology_change drsir delay 0.171 ms loss 0.0061 thr 3.341 stretch 1.583 t_lear 0.553 t_inst 0.044 changed 54
+[knowledge] cycle 8 periodic        drsir delay 0.002 ms loss 0.0082 thr 4.479 stretch 1.000 t_lear 0.535 t_inst 0.257 changed 506
+[knowledge] cycle 8 topology_change drsir delay 0.002 ms loss 0.0079 thr 4.591 stretch 1.000 t_lear 0.568 t_inst 0.007 changed 6
+[knowledge] cycle 9 periodic        drsir delay 0.057 ms loss 0.0106 thr 3.430 stretch 1.593 t_lear 0.641 t_inst 0.250 changed 504
+[knowledge] cycle 9 topology_change drsir delay 0.236 ms loss 0.0104 thr 3.338 stretch 1.000 t_lear 0.539 t_inst 0.270 changed 504
+[knowledge] cycle 10 periodic        drsir delay 0.032 ms loss 0.0071 thr 3.410 stretch 2.458 t_lear 0.552 t_inst 0.353 changed 506
