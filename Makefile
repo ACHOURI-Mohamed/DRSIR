@@ -5,7 +5,7 @@ TOPO ?= geant23
 ALGO ?= dijkstra_hops
 CYCLES ?= 3
 
-.PHONY: help install-user data test sim-run clean-runs start stop status demo demo-sim dataplane campaign
+.PHONY: demo-ba48 demo-ba48-sim help install-user data test sim-run clean-runs start stop status demo demo-sim dataplane campaign
 
 help:
 	@echo "make install-user        # Ryu venv (py3.9) + main venv (py3.12), no root"
@@ -55,6 +55,12 @@ demo:
 
 demo-sim:
 	$(UV) run python -m drsir.launcher start --backend sim --topology geant23 --algorithm drsir --tm TM-11 --dashboard
+
+demo-ba48:
+	$(UV) run python -m drsir.launcher start --backend mininet --topology ba48 --algorithm drsir --tm TM-10 --dashboard
+
+demo-ba48-sim:
+	$(UV) run python -m drsir.launcher start --backend sim --topology ba48 --algorithm drsir --tm TM-10 --dashboard
 
 campaign:
 	$(UV) run python -m drsir.experiments.campaign run --profile $(PROFILE) --backend $(BACKEND) --yes

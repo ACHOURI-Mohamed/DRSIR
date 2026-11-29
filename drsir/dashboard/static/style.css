@@ -85,7 +85,7 @@ tr.chosen td { background: #fff3e6; font-weight: 600; }
 .timeline .seg { height: 100%; display: flex; align-items: center; justify-content: center; color: #fff;
   font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; border-right: 2px solid var(--card); }
 .timeline .cap { font-size: 0.82rem; color: var(--ink-2); margin-bottom: 4px; display: flex; justify-content: space-between; }
-.c-chad { background: #2a78d6; } .c-proc { background: #eb6834; } .c-lear { background: #1baf7a; } .c-inst { background: #eda100; }
+.c-chad { background: #2a78d6; } .c-proc { background: #eb6834; } .c-lear { background: #1baf7a; } .c-inst { background: #eda100; } .c-snap { background: #e87ba4; }
 #toast { position: fixed; bottom: 20px; right: 20px; background: var(--ink); color: #fff; padding: 10px 16px;
   border-radius: 8px; opacity: 0; transition: opacity .25s; font-size: 0.92rem; max-width: 420px; }
 #toast.show { opacity: 0.94; }

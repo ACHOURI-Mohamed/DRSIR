@@ -472,7 +472,8 @@ pour DRSIR, DRSIR one-hot, DRSIR one-hot + démarrage à chaud et RSIR, 1 graine
 
 - **BA-48** : DRSIR (agent des auteurs) fait mieux que RSIR à toutes les charges ≥ 1× (perte environ moitié
   moindre, délai e2e 280 contre 570 ms à 1×) : même sens que l'article. DRSIR one-hot + démarrage à chaud est le
-  meilleur de tous dès 1×, Dijkstra compris, et change deux fois moins de routes (1 000 à 1 200 paires sur
+  meilleur de tous dès 1×, Dijkstra compris (**dans le simulateur seulement** : sur Mininet, à 1,5×, Dijkstra_bw
+  fait mieux, voir 9.6), et change deux fois moins de routes (1 000 à 1 200 paires sur
   2 256 contre plus de 2 000 pour les autres agents).
 - **GÉANT** : jusqu'à 1×, RSIR et les Dijkstra bw, loss, comp ne perdent rien ; DRSIR perd déjà 3 à 4 % à 0,5×
   (stretch 2,0 : l'indice dominant commun à toutes les paires, section 8.1, fait faire des détours inutiles à
@@ -505,5 +506,34 @@ toutes les heures :
 | Dijkstra_comp | 0,03 % | 16 | 1,11 | 23,73 % | 654 | 1,48 |
 
 Mêmes conclusions que sur Mininet et le balayage de charge : sur BA-48, DRSIR fait mieux que RSIR (délai moyen
-des liens 62 % plus bas, article 24 %) et one-hot + démarrage à chaud est le meilleur de tous ; sur GÉANT, DRSIR
+des liens 62 % plus bas, article 24 %) et one-hot + démarrage à chaud est le meilleur de tous (classement des Dijkstra non fiable dans le
+simulateur, voir 9.6) ; sur GÉANT, DRSIR
 (agent scalaire des auteurs) est l'avant-dernier, derrière RSIR et les Dijkstra, sens contraire de l'article.
+
+### 9.6 Confirmation sur Mininet et démonstration BA-48
+
+**Un point du balayage de charge rejoué sur Mininet** (`docs/results/load-sweep-mininet`, BA-48, TM-10, 1,5×,
+graine 1, 4 algorithmes, 10 min) : perte e2e sur l'émis, Mininet contre simulé (3 graines pour les agents) :
+
+| | Mininet | SIMULÉ |
+|---|---|---|
+| DRSIR one-hot + démarrage à chaud | 2,16 % | 1,87 % |
+| RSIR | 17,73 % | 30,16 % |
+| Dijkstra_bw | **0,81 %** | 16,86 % |
+| Dijkstra_loss | 21,78 % | 6,16 % |
+
+Les agents à apprentissage gardent leur comportement d'un backend à l'autre. Les Dijkstra réactifs à la charge,
+non : dans le simulateur, Dijkstra_bw oscille (1 867 paires changées par cycle, contre 838 sur Mininet) et perd
+16,9 % ; sur Mininet il est le meilleur. Dijkstra_loss fait l'inverse. **Conclusion corrigée** : l'affirmation
+« one-hot + démarrage à chaud est le meilleur de tous dès 1× sur BA-48 » (9.4) ne vaut que pour le simulateur ;
+sur Mininet, à 1,5×, Dijkstra_bw fait mieux. Le classement des Dijkstra dans les résultats SIMULÉS (9.4, 9.5)
+n'est pas fiable ; celui des agents à apprentissage entre eux est confirmé sur ce point.
+
+**Démonstration BA-48** (`make demo-ba48`, vérifiée le 29 novembre avec un navigateur sans tête) : panne du lien
+1-3, réaction mesurée 4,29 s (t_chad 0,07 ; t_proc 2,12 ; t_lear 1,08 ; t_snap 0,46 ; t_inst 0,81), mais
+8,23 s de la commande à la dernière règle installée : la panne est tombée pendant le cycle périodique 7, que le
+processus de connaissance (une seule boucle) a terminé avant de traiter le changement ; pendant ces 3,9 s, les
+routes de ce cycle, calculées avant la panne, pouvaient encore emprunter le lien coupé. Les expériences de la
+campagne déclenchent les pannes juste après un cycle, d'où un bout en bout proche du total. Le panneau
+« Réaction » du tableau de bord affiche maintenant t_snap séparément ; le README conseille de déclencher la panne
+juste après le passage d'un cycle et explique l'écart.

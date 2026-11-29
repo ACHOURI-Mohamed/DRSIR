@@ -1,11 +1,12 @@
 /* DRSIR dashboard - plain JavaScript, no build step. Libraries vendored in /static/vendor. */
 "use strict";
 
-const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"];
+const PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
 const RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"];
 const ALGO_LABEL = {drsir: "DRSIR", drsir_onehot: "DRSIR one-hot*", rsir: "RSIR", dijkstra_hops: "Dijkstra (sauts)",
-  dijkstra_delay: "Dijkstra_delay", dijkstra_loss: "Dijkstra_loss", dijkstra_bw: "Dijkstra_bw", dijkstra_comp: "Dijkstra_comp"};
-const ALGO_ORDER = ["drsir", "drsir_onehot", "rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp"];
+  dijkstra_delay: "Dijkstra_delay", dijkstra_loss: "Dijkstra_loss", dijkstra_bw: "Dijkstra_bw", dijkstra_comp: "Dijkstra_comp", drsir_onehot_warm: "DRSIR one-hot + chaud*"};
+const ALGO_ORDER = ["drsir", "drsir_onehot", "rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp",
+  "drsir_onehot_warm"];
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
@@ -316,8 +317,11 @@ async function refreshReaction() {
   const r = d.reactions.find((x) => (x.change || "").includes("down")) || d.reactions[0];
   if (!r) return;
   const p = d.paper || {};
-  const segs = [["c-chad", "détection", r.t_chad], ["c-proc", "k chemins", r.t_proc], ["c-lear", "apprentissage", r.t_lear],
-    ["c-inst", "installation", r.t_inst]];
+  // t_inst includes the pre-install counter read (t_snap) when it was recorded: show it as its own segment
+  const snap = r.t_snap != null ? r.t_snap : null;
+  const segs = [["c-chad", "détection", r.t_chad], ["c-proc", "k chemins", r.t_proc], ["c-lear", "apprentissage", r.t_lear]]
+    .concat(snap != null ? [["c-snap", "lecture des compteurs", snap], ["c-inst", "installation des règles", (r.t_inst || 0) - snap]]
+                         : [["c-inst", "installation", r.t_inst]]);
   const total = segs.reduce((s, x) => s + (x[2] || 0), 0);
   const scale = Math.max(total, p.total || 0);
   const bar = (items) => `<div class="bar">${items.map(([c, n, v]) => v > 0 ? `<div class="seg ${c}" style="width:${100 * v / scale}%" title="${n} ${fmt(v, 3)} s">${v / scale > 0.08 ? fmt(v, v < 0.1 ? 3 : 2) + " s" : ""}</div>` : "").join("")}</div>`;
@@ -328,7 +332,8 @@ async function refreshReaction() {
     <div class="legend"><span><span class="seg c-chad" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> détection (t_chad)</span>
     <span><span class="seg c-proc" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> recalcul des k chemins</span>
     <span><span class="seg c-lear" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> apprentissage (t_lear)</span>
-    <span><span class="seg c-inst" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> installation (t_inst)</span></div>
+    ${snap != null ? `<span><span class="seg c-snap" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> lecture des compteurs (t_snap)</span>` : ""}
+    <span><span class="seg c-inst" style="display:inline-block;width:12px;height:12px;border-radius:3px"></span> installation (t_inst${snap != null ? " − t_snap" : ""})</span></div>
     <p class="hint">Bout en bout mesuré (commande → dernière règle installée) : <b>${fmt(r.t_end_to_end, 3)} s</b> · ${r.n_changed} paires reroutées.</p>`;
 }
 async function refreshLog() {
@@ -383,7 +388,7 @@ function renderResults() {
            {stroke: "#52514e", grid: {stroke: "#e4e3df"}, size: 64}],
     series: [{label: "heure", value: (u, v) => v === null ? "" : hours[v] + ":00"},
       ...algos.map((a, i) => ({label: ALGO_LABEL[a], stroke: PALETTE[ALGO_ORDER.indexOf(a)], width: 2,
-        dash: a === "drsir_onehot" ? [8, 5] : undefined, points: {size: 8, fill: PALETTE[ALGO_ORDER.indexOf(a)]}}))]}, data, el);
+        dash: a.startsWith("drsir_onehot") ? [8, 5] : undefined, points: {size: 8, fill: PALETTE[ALGO_ORDER.indexOf(a)]}}))]}, data, el);
   $("rTitle").textContent = `${$("rMetric").selectedOptions[0].text} au fil de la journée${metric.includes("loss") ? " (%)" : ""}`;
   const mean = (a, k) => { const v = rows.filter((r) => r.algorithm === a && r[k] !== null).map((r) => r[k]); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
   $("rTable").innerHTML = `<table><tr><th>Algorithme</th><th>Stretch</th><th>Délai ms</th><th>Perte %</th><th>Débit</th><th>Perte e2e %</th></tr>

@@ -68,6 +68,8 @@ make stop
 |---|---|
 | `make demo` | Mininet, GÉANT 23 nœuds, heure de pointe (TM-11), DRSIR, tableau de bord |
 | `make demo-sim` | la même chose sur le simulateur (aucun droit root) |
+| `make demo-ba48` | Mininet, Barabási-Albert 48 nœuds, heure de pointe (TM-10), DRSIR : **scénario de démonstration** |
+| `make demo-ba48-sim` | la même chose sur le simulateur (secours) |
 | `make start BACKEND=sim\|mininet TOPO=debug8\|geant23\|ba48 ALGO=... TM=TM-HH` | pile complète au choix |
 | `make stop` / `make status` | arrêt / état des processus |
 | `make campaign PROFILE=quick\|standard\|full BACKEND=sim\|mininet` | campagne d'évaluation (reprend là où elle s'est arrêtée) |
@@ -90,33 +92,106 @@ Chaque exécution écrit dans `runs/<date>-<backend>-<topologie>-<algorithme>/` 
 
 ## 3. Scénario de démonstration (environ 5 minutes)
 
+Sur la topologie à 48 nœuds, avec une panne de lien et le panneau « Réaction ». (`make demo` lance la même
+chose sur GÉANT 23 nœuds, plus lisible pour montrer les chemins.)
+
 **Avant la séance :**
-1. Lancer `sudo bash scripts/dataplane.sh` (terminal 1), puis `make demo` (terminal 2).
+1. Lancer `sudo bash scripts/dataplane.sh` (terminal 1), puis `make demo-ba48` (terminal 2).
 2. Ouvrir http://127.0.0.1:8050 en plein écran.
-3. Attendre deux ou trois cycles (30 s).
+3. Attendre trois ou quatre cycles (40 s) : le premier cycle part de l'amorçage en nombre de sauts.
 
 | Temps | Action | Ce qu'il faut montrer |
 |---|---|---|
-| 0:00 | En-tête et tuiles | Badge **MININET**, topologie GÉANT (23 nœuds, 37 liens), trafic TM-11 (≈ 127 Mbit/s, 459 flux). Le cycle avance toutes les 10 s (t_mon). Les tuiles affichent délai, perte, débit, stretch, t_lear et t_inst. |
-| 0:45 | Cliquer un lien foncé (souvent un lien à 1,55 Mbit/s) | Utilisation, bande disponible, délai et perte, dans chaque sens : c'est la sortie du Processing Module. |
-| 1:30 | Cliquer le nœud 1, puis le nœud 14 | Chemin installé (orange), plus court chemin (pointillés), et les k = 20 candidats avec leurs métriques, leur coût R et leur valeur Q. |
-| 2:15 | Panneau « Agent » | Coût par épisode de l'entraînement du cycle : 40 épisodes de 30 pas, ε jusqu'à 0,05, en ≈ 0,6 s. |
-| 2:45 | Cliquer un lien chargé, puis « Mettre le lien en panne » | Le lien passe en pointillés rouges. Le panneau « Réaction » mesure détection + apprentissage + installation (≈ 1,2 s de bout en bout, contre 7,9 s dans l'article). Le journal affiche les événements. Puis « Rétablir le lien ». |
+| 0:00 | En-tête et tuiles | Badge **MININET**, topologie BA 48 nœuds (92 liens de 10 Mbit/s, échelle 0,1), trafic TM-10 (≈ 145 Mbit/s, 1 568 flux, l'heure de pointe du calibrage). Le cycle avance toutes les 10 s (t_mon). Les tuiles affichent délai, perte, débit, stretch, t_lear et t_inst. |
+| 0:45 | Cliquer un lien foncé | Utilisation, bande disponible, délai et perte, dans chaque sens : c'est la sortie du Processing Module. |
+| 1:15 | Cliquer le nœud 1, puis le nœud 40 | Chemin installé (orange), plus court chemin (pointillés), et les k = 20 candidats avec leurs métriques, leur coût R et leur valeur Q. |
+| 1:45 | Panneau « Agent » | Coût par épisode de l'entraînement du cycle : 50 épisodes de 30 pas, ε jusqu'à 0,05, en ≈ 1 s. |
+| 2:15 | **Juste après le passage d'un cycle** (compteur de l'en-tête), cliquer le lien 1-3 (très chargé : le nœud 1 est le plus connecté), puis « Mettre le lien en panne » | Le lien passe en pointillés rouges, le journal affiche la détection (message OpenFlow PortStatus). |
+| 2:30 | Panneau « Réaction » | Barre mesurée : détection (≈ 0,05 s), recalcul des k chemins (≈ 2 s pour 2 256 paires), apprentissage (≈ 1 s), lecture des compteurs avant installation (t_snap ≈ 0,5 s), installation des règles (≈ 0,4 à 2 s selon le nombre de paires reroutées). Total ≈ 4 à 6 s, contre 9,8 s dans l'article (barre du dessous). Le temps « bout en bout » (commande → dernière règle) est proche du total si la panne tombe entre deux cycles ; si elle tombe pendant un cycle, il faut ajouter la fin de ce cycle (jusqu'à ≈ 4 s sur 48 nœuds, vu le 29 novembre : 4,3 s de réaction, 8,2 s de bout en bout). |
+| 3:15 | « Rétablir le lien » | Nouvelle réaction (sens rétablissement : la détection attend le retour de la sonde LLDP dans les deux sens). |
 | 3:45 | Menu « Algorithme » : RSIR, puis Dijkstra_bw | Repère violet sur les courbes au changement ; le stretch et le délai évoluent. |
-| 4:30 | Onglet « Résultats » | Campagne Mininet : comparaison des 7 algorithmes au fil de la journée (disposition des Fig. 4 et 5), avec un sélecteur de topologie et de métrique. |
+| 4:30 | Onglet « Résultats » | Campagne Mininet v2 : comparaison des algorithmes au fil de la journée (disposition des Fig. 4 et 5), avec un sélecteur de topologie et de métrique, y compris la variante one-hot + démarrage à chaud. |
 
-Points à défendre (détails dans `docs/ecarts.md`, section 6) :
+Points à défendre (détails dans `docs/ecarts.md`, sections 6, 8 et 9) :
 - **Limite de la conception de l'article.** Avec un seul neurone d'entrée, le DQN choisit presque le même indice
   de chemin pour toutes les paires. Le panneau « paire » le montre : le chemin installé n'est pas celui de coût
   minimal.
-- **Notre amélioration.** L'encodage one-hot (`drsir_onehot`) réduit fortement ce défaut.
+- **Notre amélioration.** L'encodage one-hot (`drsir_onehot`), surtout avec démarrage à chaud
+  (`drsir_onehot_warm`), réduit fortement ce défaut et les changements de routes.
 - **Mesure de la perte.** Sur Mininet, la perte doit être mesurée avec les compteurs des règles : la formule des
-  compteurs de ports lit 0 % sur un lien qui perd 51 %. C'est prouvé par la validation.
+  compteurs de ports lit 0 % sur un lien qui perd 51 %. C'est prouvé par la validation. La vérité terrain de bout
+  en bout compte tous les paquets émis : un flux qui ne reçoit rien compte pour 100 % de perte.
 
-**En secours** (problème Mininet le jour J) : `make stop`, puis `make demo-sim`. Le badge passe à **SIMULÉ** et
+**En secours** (problème Mininet le jour J) : `make stop`, puis `make demo-ba48-sim` (ou `make demo-sim`). Le badge passe à **SIMULÉ** et
 un bandeau rappelle que les valeurs sont simulées.
 
 ## 4. Résultats
+
+### 4.1 Synthèse
+
+**Campagne standard v2 sur Mininet** (`docs/results/campaign-standard-mininet-v2`, émulation réelle) : 6 matrices
+par topologie réparties sur la journée, 10 cycles mesurés de 10 s, graine 1. Les quatre premières colonnes sont
+les métriques de l'article, vues du contrôleur (moyennes sur les liens et les cycles) ; perte et délai e2e sont
+mesurés aux récepteurs (perte = 1 − reçus / émis). * = amélioration proposée, hors article.
+
+GÉANT 23 nœuds :
+
+| Algorithme | Stretch | Délai moyen des liens (ms) | Perte moyenne des liens | Débit moyen des liens (Mbit/s) | Perte e2e | Délai e2e (ms) | Routes changées (sur 506) |
+|---|---|---|---|---|---|---|---|
+| DRSIR | 1,57 | 42,54 | 0,81 % | 4,80 | 1,28 % | 41,3 | 383 |
+| DRSIR one-hot* | 1,41 | 1,40 | 0,48 % | 4,52 | 0,02 % | 2,0 | 347 |
+| DRSIR one-hot + démarrage à chaud* | 1,83 | 0,90 | 0,56 % | 5,69 | 0,01 % | 1,8 | 285 |
+| RSIR | 1,77 | 0,42 | 0,77 % | 5,66 | 0,10 % | 5,5 | 452 |
+| Dijkstra_delay | 1,19 | 7,37 | 1,02 % | 4,06 | 0,28 % | 12,4 | 154 |
+| Dijkstra_loss | 1,39 | 1,79 | 1,24 % | 4,35 | 3,41 % | 41,1 | 347 |
+| Dijkstra_bw | 1,07 | 0,05 | 0,41 % | 3,50 | 0,00 % | 0,2 | 160 |
+| Dijkstra_comp | 1,63 | 0,57 | 0,98 % | 5,24 | 0,30 % | 9,5 | 413 |
+
+Barabási-Albert 48 nœuds :
+
+| Algorithme | Stretch | Délai moyen des liens (ms) | Perte moyenne des liens | Débit moyen des liens (Mbit/s) | Perte e2e | Délai e2e (ms) | Routes changées (sur 2 256) |
+|---|---|---|---|---|---|---|---|
+| DRSIR | 1,45 | 7,52 | 0,94 % | 2,37 | 1,34 % | 90,0 | 1 978 |
+| DRSIR one-hot* | 1,33 | 1,86 | 0,77 % | 2,30 | 0,68 % | 30,7 | 1 680 |
+| DRSIR one-hot + démarrage à chaud* | 1,35 | 0,55 | 0,60 % | 2,35 | 0,19 % | 14,0 | 916 |
+| RSIR | 1,54 | 9,65 | 2,85 % | 2,48 | 5,59 % | 179,5 | 2 127 |
+| Dijkstra_delay | 1,31 | 13,75 | 1,92 % | 2,12 | 8,81 % | 248,2 | 1 160 |
+| Dijkstra_loss | 1,42 | 15,61 | 5,26 % | 2,10 | 11,87 % | 351,5 | 2 015 |
+| Dijkstra_bw | 1,00 | 0,36 | 0,68 % | 1,80 | 0,00 % | 0,3 | 509 |
+| Dijkstra_comp | 1,85 | 29,24 | 6,94 % | 2,06 | 31,25 % | 619,2 | 2 175 |
+
+Lecture : sur BA-48, DRSIR a un délai moyen des liens 22 % plus bas que RSIR (article : 24 %) ; sur GÉANT,
+c'est l'inverse de l'article, parce que l'agent à une seule entrée choisit presque le même indice de chemin pour
+toutes les paires. Dijkstra_bw est le meilleur sur les deux topologies à ce niveau de charge.
+
+**Balayage de charge — SIMULÉ** (`docs/results/load-sweep-sim`, modèle fluide, pas Mininet) : matrice de l'heure
+de pointe de 0,5× à 2× le niveau de calibrage, 3 graines pour les algorithmes à apprentissage.
+
+![Perte de bout en bout selon la charge, SIMULÉ](docs/results/load-sweep-sim/fig_e2e_loss.png)
+
+Dans le simulateur, sur BA-48, dès que la charge atteint le niveau de calibrage, DRSIR one-hot + démarrage à chaud
+perd le moins (0,02 % à 1×, 8,4 % à 2×) et DRSIR fait toujours mieux que RSIR ; sur GÉANT, Dijkstra_bw reste le
+meilleur. **Confirmation sur Mininet du point BA-48, 1,5×** (`docs/results/load-sweep-mininet`, 1 graine) :
+one-hot + démarrage à chaud 2,2 % de perte (1,9 % simulé) et RSIR 17,7 % (30,2 % simulé) se comportent comme
+dans le simulateur, mais **pas les Dijkstra réactifs à la charge** : Dijkstra_bw perd 0,8 % sur Mininet contre
+16,9 % simulé, et devient le meilleur ; Dijkstra_loss 21,8 % contre 6,2 %. Le simulateur exagère les
+oscillations de Dijkstra_bw : son classement des Dijkstra n'est pas fiable. La campagne complète simulée
+(`docs/results/campaign-full-sim`, **SIMULÉ**, toutes les heures) est à lire avec la même réserve.
+
+**Temps de réaction sur Mininet** (machine au repos, 5 pannes par cas, moyennes en secondes ; `docs/ecarts.md`
+section 9.3). t_inst comprend t_snap, la lecture des compteurs des règles juste avant l'installation.
+
+| Topologie | Agent | Détection t_chad | k chemins t_proc | Apprentissage t_lear | t_snap | t_inst | Total | Article |
+|---|---|---|---|---|---|---|---|---|
+| GÉANT | DRSIR | 0,020 | 0,553 | 0,634 | 0,119 | 0,388 | 1,61 | 7,9 |
+| GÉANT | RSIR | 0,018 | 0,437 | 0,220 | 0,111 | 0,316 | 1,06 | 5,4 |
+| BA-48 | DRSIR | 0,029 | 2,010 | 0,911 | 0,626 | 2,635 | 5,68 | 9,8 |
+| BA-48 | RSIR | 0,039 | 1,943 | 0,786 | 0,536 | 1,359 | 4,18 | 7,3 |
+
+La détection passe par le message OpenFlow PortStatus (l'article suppose une scrutation à 1 s). Toutes les
+différences avec l'article et avec notre rapport sont dans `docs/ecarts.md`.
+
+### 4.2 Où trouver les données
 
 - `docs/results/fig2-*` : balayage des hyperparamètres (Fig. 2).
 - `docs/results/phase4_validation` : validation des mesures Mininet.
@@ -126,7 +201,8 @@ un bandeau rappelle que les valeurs sont simulées.
   attribution de la perte ; la v2 (`campaign-standard-mininet-v2`) les valeurs par défaut actuelles, plus la
   variante one-hot + démarrage à chaud et les temps de réaction remesurés sur machine au repos (section 9).
 - `docs/results/campaign-full-sim` : campagne complète, **simulée** (toutes les heures, durées des auteurs).
-- `docs/results/load-sweep-sim` : balayage de charge, **simulé**.
+- `docs/results/load-sweep-sim` : balayage de charge, **simulé** ; `docs/results/load-sweep-mininet` : un point
+  du balayage (BA-48, TM-10, 1,5×) confirmé sur Mininet.
 - `docs/results/investigation` : diagnostics de l'agent, du calibrage du trafic, des changements de routes, du
   biais de la perte et des temps de réaction (conclusions : `docs/ecarts.md`, section 8).
 

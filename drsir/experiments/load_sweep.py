@@ -2,6 +2,8 @@
 
     uv run python -m drsir.experiments.load_sweep run [--jobs 6] [--dry-run]
     uv run python -m drsir.experiments.load_sweep report
+    uv run python -m drsir.experiments.load_sweep mininet --topology ba48 --load 1.5 \
+        --algorithms drsir_onehot_warm dijkstra_bw dijkstra_loss rsir      (MININET confirmation)
 
 For each topology, the peak matrix (the hour whose busiest link is the most loaded under hop
 routing, i.e. the hour the peak_hops calibration is fitted on) is played at 0.5x, 1x, 1.5x and 2x
@@ -252,6 +254,80 @@ def cmd_report(_args: argparse.Namespace = None) -> int:
     return 0
 
 
+MININET_DIR = os.path.join(REPO_ROOT, "runs", "load-sweep-mininet")
+MININET_OUT = os.path.join(REPO_ROOT, "docs", "results", "load-sweep-mininet")
+
+
+def cmd_mininet(args: argparse.Namespace) -> int:
+    """Confirm one point of the simulated sweep on Mininet (sequential, one seed)."""
+    from drsir.experiments.campaign import run_mininet
+
+    tm = peak_tm(args.topology)
+    os.makedirs(os.path.join(MININET_DIR, "units"), exist_ok=True)
+    for algo in args.algorithms:
+        var = VARIANTS.get(algo, {})
+        unit = {"id": "mininet-%s-x%g-%s-s%d" % (args.topology, args.load, algo, args.seed), "kind": "perf",
+                "topology": args.topology, "tm": tm, "load": args.load, "algorithm": var.get("algorithm", algo),
+                "variant": algo, "seed": args.seed, "warmup": 2, "measure": 10,
+                "set": list(var.get("set", [])) + ["traffic.target_peak_util=%g" % args.load]}
+        path = os.path.join(MININET_DIR, "units", unit["id"] + ".json")
+        if os.path.exists(path):
+            continue
+        print("[mininet] %s ..." % unit["id"], flush=True)
+        t0 = time.time()
+        out = run_mininet(unit, args.seed, 0, False)
+        out.pop("config", None)
+        out.update({"unit": unit, "backend": "mininet", "label": "MININET", "duration_s": time.time() - t0})
+        atomic_write_json(path, out)
+        r = out["row"]
+        print("   e2e loss (sent) %.4f  delay %.2f / %.2f ms  stretch %.3f  changed %.0f  (%.0f s)" % (
+            r["e2e_loss_sent"] or 0, r["e2e_delay_ms"] or 0, r["e2e_delay_flow_ms"] or 0, r["mean_stretch"] or 0,
+            r["n_changed_mean"] or 0, out["duration_s"]), flush=True)
+    return mininet_report()
+
+
+def mininet_report() -> int:
+    sim = {}
+    for r in _rows():
+        sim.setdefault((r["topology"], r["load"], r["variant"]), []).append(r)
+    os.makedirs(MININET_OUT, exist_ok=True)
+    L = ["# Confirmation sur Mininet d'un point du balayage de charge", "",
+         "Backend **MININET** (1 graine) à côté du même point **SIMULÉ** (3 graines, `docs/results/load-sweep-sim`). "
+         "Généré par `uv run python -m drsir.experiments.load_sweep mininet`. Perte e2e Mininet = 1 − reçus / émis "
+         "(compteurs udpgen, tous les flux). 2 cycles de préchauffage, 10 mesurés.", ""]
+    units = [read_json(f) for f in sorted(glob.glob(os.path.join(MININET_DIR, "units", "*.json")))]
+    for key in sorted({(u["unit"]["topology"], u["unit"]["load"], u["unit"]["tm"]) for u in units}):
+        topo, load, tm = key
+        L += ["## %s, %s, charge %g×" % (TOPO_NAME[topo], tm, load), "",
+              "| Algorithme | Backend | Perte e2e (%) | Délai e2e par paquet (ms) | Délai e2e moyen des flux (ms) "
+              "| Stretch | Perte des liens (%) | Routes changées (sur " + str(N_PAIRS[topo]) + ") |",
+              "|---|---|---|---|---|---|---|---|"]
+        for algo in ORDER:
+            mu = [u for u in units if (u["unit"]["topology"], u["unit"]["load"], u["unit"]["variant"]) == (topo, load, algo)]
+            if not mu:
+                continue
+            r = mu[0]["row"]
+            L.append("| %s | MININET | %.2f | %.2f | %.2f | %.3f | %.2f | %.0f |" % (
+                LABEL[algo], 100 * (r["e2e_loss_sent"] or 0), r["e2e_delay_ms"] or 0, r["e2e_delay_flow_ms"] or 0,
+                r["mean_stretch"] or 0, 100 * (r["mean_loss"] or 0), r["n_changed_mean"] or 0))
+            ss = sim.get((topo, load, algo), [])
+            if ss:
+                m = lambda k: statistics.mean(x[k] for x in ss if x.get(k) is not None)
+                L.append("| %s | SIMULÉ (%d graine%s) | %.2f | %.2f | %.2f | %.3f | %.2f | %.0f |" % (
+                    LABEL[algo], len(ss), "s" if len(ss) > 1 else "", 100 * m("e2e_loss"), m("e2e_delay_ms"), m("e2e_delay_flow_ms"),
+                    m("mean_stretch"), 100 * m("mean_loss"), m("n_changed_mean")))
+        L.append("")
+    L += ["Lecture (29 novembre 2026) : les agents à apprentissage se comportent de la même façon sur les deux "
+          "backends (one-hot + démarrage à chaud : 2,2 % contre 1,9 % ; RSIR mauvais dans les deux cas). Les "
+          "Dijkstra réactifs à la charge, non : Dijkstra_bw perd 0,8 % sur Mininet contre 16,9 % simulé, "
+          "Dijkstra_loss 21,8 % contre 6,2 %. Le simulateur ne suffit donc pas pour classer ces deux Dijkstra ; "
+          "sur Mininet à ce point, Dijkstra_bw est le meilleur. Voir `docs/ecarts.md`, section 9.6.", ""]
+    with open(os.path.join(MININET_OUT, "RESULTATS.md"), "w") as fh:
+        fh.write("\n".join(L))
+    print("report:", os.path.join(MININET_OUT, "RESULTATS.md"))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="drsir.experiments.load_sweep")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -263,6 +339,12 @@ def main(argv=None) -> int:
     r.set_defaults(func=cmd_run)
     p = sub.add_parser("report")
     p.set_defaults(func=cmd_report)
+    m = sub.add_parser("mininet")
+    m.add_argument("--topology", default="ba48")
+    m.add_argument("--load", type=float, default=1.5)
+    m.add_argument("--seed", type=int, default=1)
+    m.add_argument("--algorithms", nargs="+", default=["drsir_onehot_warm", "dijkstra_bw", "dijkstra_loss", "rsir"])
+    m.set_defaults(func=cmd_mininet)
     args = ap.parse_args(argv)
     return args.func(args)
 
