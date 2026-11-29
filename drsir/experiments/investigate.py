@@ -248,12 +248,14 @@ def _plot_dqn(out: Dict[str, Any], path: str) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+    from drsir.experiments.campaign_report import PALETTE
+
+    colors = PALETTE          # fixed order, one hue per variant (never cycled: at most 7 variants)
     k = out["k"]
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"width_ratios": [3, 2]})
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.4), gridspec_kw={"width_ratios": [3, 2]})
     ax = axes[0]
-    series = [("optimum (per pair)", out["references"]["optimal_index_hist"], "#555555")]
-    series += [(s["variant"], s["hist_per_run"], colors[i % 4]) for i, s in enumerate(out["summary"])]
+    series = [("optimum (par paire)", out["references"]["optimal_index_hist"], "#555555")]
+    series += [(s["variant"], s["hist_per_run"], colors[i]) for i, s in enumerate(out["summary"])]
     w = 0.8 / len(series)
     for i, (label, h, c) in enumerate(series):
         ax.bar(np.arange(k) + (i - (len(series) - 1) / 2) * w, h, width=w * 0.9, color=c, label=label)
@@ -265,15 +267,16 @@ def _plot_dqn(out: Dict[str, Any], path: str) -> None:
     ax.spines[["top", "right"]].set_visible(False)
     ax = axes[1]
     ref = out["references"]
-    labels = ["aléatoire", "meilleur indice\nfixe (%d)" % ref["best_fixed_index"]] + [s["variant"].replace("_", "\n", 1)
-                                                                                    for s in out["summary"]]
+    labels = ["aléatoire", "meilleur indice fixe (%d)" % ref["best_fixed_index"]] + [s["variant"] for s in out["summary"]]
     vals = [ref["random_index_excess"], ref["best_fixed_index_excess"]] + [s["excess_mean"] for s in out["summary"]]
-    cols = ["#999999", "#555555"] + [colors[i % 4] for i in range(len(out["summary"]))]
-    ax.bar(range(len(vals)), vals, color=cols)
-    for i, v in enumerate(vals):
-        ax.text(i, v, "%.1f" % v, ha="center", va="bottom", fontsize=8)
-    ax.set_xticks(range(len(vals)))
-    ax.set_xticklabels(labels, fontsize=7)
+    cols = ["#999999", "#555555"] + [colors[i] for i in range(len(out["summary"]))]
+    y = np.arange(len(vals))[::-1]
+    ax.barh(y, vals, color=cols, height=0.6)
+    for yi, v in zip(y, vals):
+        ax.text(v, yi, " %.1f" % v, ha="left", va="center", fontsize=8)
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8)
+    ax.set_xlim(0, max(vals) * 1.15)
     ax.set_title("Surcoût moyen par paire (0 = optimum)", loc="left", fontsize=11)
     ax.spines[["top", "right"]].set_visible(False)
     fig.suptitle(out["source"], fontsize=9)

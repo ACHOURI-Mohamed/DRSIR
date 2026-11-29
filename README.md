@@ -74,6 +74,7 @@ make stop
 | `uv run python -m drsir.experiments.sweep --topology geant23` | balayage des hyperparamètres (Fig. 2) |
 | `uv run python -m drsir.experiments.validate_mininet` | validation des mesures sur Mininet (debug8) |
 | `uv run python -m drsir.experiments.closed_loop --backend mininet --failures 3` | boucle fermée et pannes |
+| `uv run python -m drsir.experiments.investigate traffic\|dqn\|simcheck\|churn\|bias\|reaction\|mininet-ab` | diagnostics (`docs/results/investigation`, `docs/ecarts.md` section 8) |
 
 Algorithmes : `drsir`, `drsir_onehot` (notre amélioration), `rsir`, `dijkstra_hops`, `dijkstra_delay`,
 `dijkstra_loss`, `dijkstra_bw`, `dijkstra_comp`. Tous les paramètres sont dans `config/default.yaml`.
@@ -94,7 +95,7 @@ Chaque exécution écrit dans `runs/<date>-<backend>-<topologie>-<algorithme>/` 
 
 | Temps | Action | Ce qu'il faut montrer |
 |---|---|---|
-| 0:00 | En-tête et tuiles | Badge **MININET**, topologie GÉANT (23 nœuds, 37 liens), trafic TM-11 (≈ 97 Mbit/s, 459 flux). Le cycle avance toutes les 10 s (t_mon). Les tuiles affichent délai, perte, débit, stretch, t_lear et t_inst. |
+| 0:00 | En-tête et tuiles | Badge **MININET**, topologie GÉANT (23 nœuds, 37 liens), trafic TM-11 (≈ 127 Mbit/s, 459 flux). Le cycle avance toutes les 10 s (t_mon). Les tuiles affichent délai, perte, débit, stretch, t_lear et t_inst. |
 | 0:45 | Cliquer un lien foncé (souvent un lien à 1,55 Mbit/s) | Utilisation, bande disponible, délai et perte, dans chaque sens : c'est la sortie du Processing Module. |
 | 1:30 | Cliquer le nœud 1, puis le nœud 14 | Chemin installé (orange), plus court chemin (pointillés), et les k = 20 candidats avec leurs métriques, leur coût R et leur valeur Q. |
 | 2:15 | Panneau « Agent » | Coût par épisode de l'entraînement du cycle : 40 épisodes de 30 pas, ε jusqu'à 0,05, en ≈ 0,6 s. |
@@ -118,7 +119,11 @@ un bandeau rappelle que les valeurs sont simulées.
 - `docs/results/fig2-*` : balayage des hyperparamètres (Fig. 2).
 - `docs/results/phase4_validation` : validation des mesures Mininet.
 - `docs/results/phase5_closed_loop` : boucle fermée et temps de réaction.
-- `docs/results/campaign-*` : campagnes, avec figures et page de synthèse `RESULTATS.md`.
+- `docs/results/campaign-*` : campagnes, avec figures et page de synthèse `RESULTATS.md`. La campagne v1
+  (`campaign-standard-mininet`) utilise l'ancien agent, le calibrage du trafic des auteurs et l'ancienne
+  attribution de la perte ; la v2 (`campaign-standard-mininet-v2`) les valeurs par défaut actuelles.
+- `docs/results/investigation` : diagnostics de l'agent, du calibrage du trafic, des changements de routes, du
+  biais de la perte et des temps de réaction (conclusions : `docs/ecarts.md`, section 8).
 
 Toutes les figures sont régénérées à partir des données brutes enregistrées :
 ```bash

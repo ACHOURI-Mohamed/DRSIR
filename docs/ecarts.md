@@ -93,7 +93,7 @@ et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/s
    s'explique par le point 2.
 5. **Temps d'apprentissage** : 0,5 à 0,9 s par exécution de l'Algorithme 1 en fonctionnement (40 épisodes,
    GÉANT), contre 5,3 s dans l'article (machine et cadre logiciel différents).
-6. **Campagne `standard` sur Mininet** (`docs/results/campaign-standard-mininet`, 6 matrices par
+6. **Campagne `standard` v1 sur Mininet** (`docs/results/campaign-standard-mininet` ; agent v1, calibrage des auteurs, attribution v1 de la perte ; voir la section 8 pour la v2), 6 matrices par
    topologie, 7 algorithmes, 10 cycles mesurés, 5 pannes par topologie et par agent, 88 unités sans échec) :
    - *GÉANT-23* : DRSIR (scalaire) a un délai moyen des liens bien plus haut que tous les autres
      (9,1 ms contre 0,02 à 2,3 ms), surtout à l'heure de pointe (45 ms à TM-11, perte e2e 2,7 %) :
@@ -133,3 +133,183 @@ et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/s
 Le graphe de topologie est dessiné en SVG. Cytoscape.js ne sert qu'au calcul de la disposition (mode sans
 affichage) : son moteur de rendu canvas laissait parfois les nœuds et les étiquettes vides au premier
 chargement du navigateur, ce qui n'est pas acceptable en démonstration.
+
+## 8. Investigation après la campagne standard v1 (29 novembre 2026)
+
+Demandée par l'utilisateur après la campagne v1. Commandes : `uv run python -m drsir.experiments.investigate
+{traffic, dqn, simcheck, churn, bias, reaction, mininet-ab}`. Toutes les sorties (texte, CSV, JSON, figures)
+sont dans `docs/results/investigation/`. Les instantanés Mininet utilisés sont copiés dans
+`docs/results/investigation/snapshots/` (path_state.json du dernier cycle de DRSIR, TM-11, campagne v1).
+Les valeurs par défaut modifiées sont listées explicitement en 8.5.
+
+### 8.1 DRSIR scalaire : chemins choisis, valeurs Q, conformité au code des auteurs
+
+**Comparaison ligne à ligne** avec le code de fonctionnement des auteurs (`SDNapps_proac/DRL_paths_threading.py`,
+`RoutingGeant/DRL/dRSIR/23nodos/agent.py`, `environment_test_23nodes.py`, commit `27a5118`) :
+
+| Élément | Auteurs | Notre v1 | v2 (défaut actuel) |
+|---|---|---|---|
+| Entrée du neurone | indice brut de la paire en float32, 0 à 505 (GÉANT) / 0 à 2255 (BA-48) : `[np.float32(env.obs_space.index((src,dst)))]` | indice / (n − 1), dans [0, 1] | **indice brut** |
+| Épisodes × pas par cycle | 40 × 30 (23 nœuds), 50 × 30 (48 nœuds) ; agent neuf à chaque cycle | idem | idem |
+| Pas d'apprentissage (gradient) | pas > rss = 400 : 800 (GÉANT), 1 100 (BA-48), lots de 15 | idem | idem |
+| Taux d'apprentissage | Adam, lr = 0,01, β = (0,9 ; 0,999), ε = 1e-8 | idem | idem |
+| Normalisation de la récompense | Min-Max **par paire** de 1/bwa, d, l vers [0, 100], tous égaux → 50, plus 1 : R ∈ [1, 301] ; plancher bwa 0,001 (en kbit/s chez les auteurs) | idem (plancher 0,001 Mbit/s, sans effet ici) | idem |
+| ε | max_explore = 1 + rss·(1/400) = 2 : ε = 1 jusqu'au pas 400, puis 0,05 au pas 780 | ε = 1 − pas/400 (0,05 au pas 380) | **auteurs** |
+| Dernière transition de l'épisode | jamais mémorisée (29 sur 30) | mémorisée | **auteurs** |
+| Réseau cible | jamais synchronisé (bogue Q7) | synchronisé tous les 100 pas | synchronisé (bogue mesurable avec `dqn.target_sync: false`) |
+| γ, lot, tup, rss, mémoire, couches | 0,1 ; 15 ; 100 ; 400 ; 100 000 ; 1 × 50 ReLU, Glorot | idem | idem |
+| Masque d'actions | aucun | masque des actions invalides | idem ; **sans effet** : les 506 et 2 256 paires ont toutes 20 chemins |
+
+**Conclusion : notre agent v1 ne correspondait pas** à celui des auteurs (entrée ramenée à [0, 1], calendrier de
+ε, dernière transition). Il est corrigé : l'agent des auteurs est l'agent `drsir` par défaut depuis la v2.
+
+**Histogramme de l'indice choisi et dispersion des valeurs Q** (`dqn_*.png`, `dqn_*.txt` ; 10 graines par
+variante ; surcoût = coût moyen du chemin choisi moins le coût minimal de la paire, l'optimum étant exact car
+l'état suivant ne dépend pas de l'action) :
+
+| Instantané | Aléatoire | Meilleur indice fixe | v1 (notre) | Auteurs exact | Auteurs + bogue cible | One-hot, 200 épisodes |
+|---|---|---|---|---|---|---|
+| Mininet GÉANT TM-11 | 61,9 | 35,6 (indice 0) | 35,6 | 42,0 | 48,7 | **7,4** |
+| Mininet BA-48 TM-11 | 127,5 | 92,6 (indice 1) | 95,1 | 110,7 | 106,4 | **67,6** |
+| Simulé GÉANT TM-11 | 47,3 | 25,8 (indice 1) | 34,8 | 37,7 | 35,0 | **6,6** |
+
+- Tous les agents scalaires **se réduisent à un indice dominant par exécution** : dans chaque exécution, 50 à
+  100 % des paires reçoivent le même indice (v1 : 100 % sur les trois instantanés). L'indice dominant change
+  d'une graine à l'autre (auteurs, GÉANT Mininet : 4, 0, 9, 0, 0, 0, 1, 2, 0, 0).
+- **Dispersion des valeurs Q d'un état à l'autre** (écart-type sur les paires, moyenné sur les actions) :
+  8 à 31 (GÉANT) et 17 à 62 (BA-48) pour les agents scalaires, contre 70 à 94 pour le tableau des coûts qu'ils
+  devraient apprendre. Le réseau n'arrive pas à représenter un choix propre à chaque paire avec une entrée
+  scalaire et 800 à 1 100 pas d'apprentissage.
+- Les agents scalaires battent l'indice aléatoire (8 à 10 exécutions sur 10) mais **presque jamais le meilleur
+  indice fixe** (0 ou 1 exécution sur 10). L'entrée brute des auteurs ne fait pas mieux que l'entrée [0, 1] :
+  le résultat varie davantage d'une graine à l'autre. Le bogue du réseau cible change peu de chose (γ = 0,1).
+- Le one-hot bat le meilleur indice fixe dans **10 exécutions sur 10** sur les trois instantanés.
+
+**En boucle fermée sur le simulateur** (`simcheck_peak.txt`, calibrage v2, heure TM-11, 3 cycles de chauffe et
+15 mesurés, 3 graines pour les agents, **SIMULÉ**) : perte e2e / délai e2e.
+
+| Stratégie | GÉANT | BA-48 |
+|---|---|---|
+| DRSIR (auteurs, défaut v2) | 3,76 % / 214 ms | 5,06 % / 269 ms |
+| DRSIR v1 | 2,10 % / 127 ms | 4,54 % / 256 ms |
+| DRSIR one-hot | 0,88 % / 92 ms | 2,93 % / 142 ms |
+| Indice aléatoire | 8,00 % / 386 ms | 7,35 % / 371 ms |
+| Meilleur indice fixe | 0,00 % / 0,6 ms (indice 1) | 0,28 % / 72 ms (indice 0) |
+| Dijkstra en nombre de sauts | 0,01 % / 7,7 ms | 0,09 % / 33 ms |
+| RSIR | 0,11 % / 33 ms | 14,0 % / 747 ms |
+
+DRSIR (toutes variantes) bat l'indice aléatoire mais **pas le meilleur indice fixe**, ni le plus court chemin,
+sur les deux topologies. Avec ce calibrage (lien le plus chargé à 100 % sous le plus court chemin à l'heure de
+pointe), allonger un chemin coûte presque toujours plus qu'il ne rapporte.
+
+### 8.2 Calibrage du trafic
+
+`traffic_calibration.txt` / `.csv` : pour chaque heure, trafic offert, capacité totale (somme des deux sens),
+utilisation moyenne, 90ᵉ centile et maximale des liens orientés **sous routage en nombre de sauts** (chemins BFS
+que le contrôleur installe au démarrage), et nombre de liens orientés au-delà de 100 %. Les rapports ne dépendent
+pas de `traffic.scale`, qui multiplie capacités et trafic ensemble.
+
+| | Trafic offert (échelle 1) | Util. moyenne | Util. max | Liens > 100 % |
+|---|---|---|---|---|
+| GÉANT, auteurs (× 0,01) | 50 à 97 Mbit/s (≤ 2,2 % de la capacité) | 4 à 9 % | 31 à 77 % | 0 / 74 |
+| GÉANT, règle v2 (× 0,01305) | 66 à 127 Mbit/s | 6 à 11 % | 41 à **100 %** (TM-09) | 0 / 74 (un lien à 100,0 %) |
+| BA-48, auteurs (× 1) | 5,6 à 8,5 Gbit/s (31 à 46 % de la capacité) | 81 à 122 % | 389 à 584 % | 58 à 90 / 184 |
+| BA-48, règle v2 (× 0,1712) | 0,97 à 1,45 Gbit/s | 14 à 21 % | 67 à **100 %** (TM-10) | 0 / 184 |
+
+**Comment les auteurs mettent les matrices à l'échelle** : il n'y a pas de règle commune. Pour GÉANT, les
+capacités sont divisées par 100 et les matrices TOTEM aussi (commentaire « /100 to scale to mininet and it is in
+kbps » dans leurs scripts iperf3). Pour 48 nœuds, le même commentaire figure dans le script, mais la division
+n'est pas appliquée : les débits des scripts (moyenne 4,4 Mbit/s par flux, 1 568 flux) vont sur des liens à
+100 Mbit/s. Leur générateur visait « 75 % of link capacities » (`generate_tms.py`, `mean_traffic = 20000`
+kbit/s par paire), ce que le masque de 70 % des paires et le routage multi-sauts ne donnent pas.
+Conséquence : GÉANT est peu chargé (aucun lien au-delà de 77 %) alors que BA-48 est saturé partout. Les deux
+figures de l'article ne sont donc pas dans le même régime.
+
+**Règle proposée et adoptée en v2** (même règle pour les deux topologies) : un facteur de trafic unique par
+topologie, tel qu'à l'heure la plus chargée de la journée, le lien le plus chargé sous routage en nombre de sauts
+soit exactement à 100 % de sa capacité (« le réseau est dimensionné pour le plus court chemin à la pointe »).
+La cible (1,0) a été fixée **avant** toute mesure en boucle fermée avec ce calibrage ; c'est un paramètre
+(`traffic.target_peak_util`), et les conclusions en dépendent : avec une cible plus haute, le plus court chemin
+saturerait à la pointe et l'équilibrage de charge aurait plus à gagner. `traffic.scale` reste 0,1 pour BA-48
+(liens à 10 Mbit/s, 97 à 145 Mbit/s offerts).
+
+### 8.3 Changements de routes (churn) et biais de la perte vue du contrôleur
+
+**Nouvel indicateur** : « Routes changées » = nombre moyen de paires dont le chemin change à chaque cycle, pour
+chaque algorithme (colonne ajoutée à `RESULTATS.md` ; déjà affiché dans le tableau de bord). Campagne v1
+(Mininet, moyenne des 6 heures) :
+
+| | DRSIR | one-hot | RSIR | D_delay | D_loss | D_bw | D_comp |
+|---|---|---|---|---|---|---|---|
+| GÉANT (sur 506) | 320 | 363 | 476 | 131 | 369 | 157 | 453 |
+| BA-48 (sur 2 256) | 1 429 | 1 236 | 2 220 | 1 540 | 2 197 | 2 058 | 2 206 |
+
+**Le changement vient-il de la réinitialisation à chaque cycle ?** En partie seulement (`churn_peak.txt`,
+`mininet_ab_geant23_TM-11.txt`) :
+- *Même instantané, autre graine* (aucune variation du réseau) : l'agent des auteurs choisit un autre chemin pour
+  **93 %** des paires en moyenne (v1 : 60 % ; one-hot : 70 %). Avec démarrage à chaud (les poids du cycle
+  précédent) : 69 %, 20 % et 51 %. La graine fixe donne 0 % par construction sur un instantané identique (testé).
+- *Boucle fermée, simulateur, TM-11* : la graine fixe et le démarrage à chaud ne suppriment pas le changement
+  pour DRSIR scalaire (GÉANT : 473 → 374 et 486 ; BA-48 : 2 111 → 1 934 et 2 003). Pour le one-hot, le démarrage
+  à chaud le réduit nettement sur BA-48 (2 118 → 878 paires, perte e2e 2,3 % → 0,0 %), moins sur GÉANT
+  (442 → 410).
+- *Mininet, GÉANT TM-11, 8 cycles mesurés, une exécution par variante (bruité)* : DRSIR auteurs 397 (graine par
+  cycle), 430 (graine fixe), 491 (démarrage à chaud) ; one-hot 359 → 342 avec démarrage à chaud.
+- Des algorithmes **sans aucun hasard** changent aussi beaucoup de routes : Dijkstra_delay 465 / 506 et
+  Dijkstra_bw 176 / 506 sur le simulateur. Les routes déplacent la charge, la charge change les coûts, et les
+  coûts changent les routes.
+
+Conclusion : deux causes s'additionnent. (1) Le hasard de l'entraînement, à cause de l'effondrement sur un
+indice dominant (point 8.1) : l'indice choisi dépend de la graine et de petites variations des coûts.
+(2) La boucle de rétroaction de la charge, commune à tous les algorithmes sensibles à la charge. Fixer la graine
+ne suffit pas.
+
+**La récompense utilise-t-elle la perte biaisée ?** Oui. `Environment` lit `loss` dans le Path-state Data
+Repository, calculée par `PathStateProcessor` (Éq. 4) à partir des pertes des liens, elles-mêmes calculées
+sur Mininet avec les compteurs des règles (`flow_offered`, écart M5). Quantification sur la campagne v1
+(`bias_v1.txt`) :
+- Sur GÉANT, les récepteurs mesurent une perte de bout en bout quasi nulle pour la plupart des algorithmes
+  (≤ 0,03 %), mais la perte moyenne des liens vue du contrôleur va de 0,33 % à **5,4 %** (one-hot). La perte
+  du cycle c augmente avec le nombre de routes changées au cycle c − 1 (pente 2,9·10⁻⁵ par paire, r = 0,25 sur
+  GÉANT ; r = 0,61 sur BA-48).
+- Le biais croît avec la durée entre la lecture des compteurs et l'installation : une règle modifiée compte sur
+  son nouveau port tous les octets de l'intervalle, y compris ceux des premières secondes, passés par l'ancien
+  port. One-hot (t_lear ≈ 4,3 s) affiche 5,4 % de perte vue du contrôleur pour 0,01 % mesuré par les
+  récepteurs ; DRSIR scalaire (t_lear ≈ 0,55 s) 0,8 % pour 0,45 % mesuré.
+- **Effet sur la décision** : sur les instantanés GÉANT (où la vraie perte est ≈ 0), retirer le terme de perte
+  de la récompense change le chemin optimal de **10 à 44 %** des paires selon l'algorithme qui a produit
+  l'instantané (one-hot : 224 / 506). La normalisation Min-Max **par paire** amplifie le phénomène : l'écart de
+  perte entre le meilleur et le pire chemin d'une paire (médiane : 0,03 à 0,16 selon l'instantané, 0,60 pour
+  one-hot) est étiré sur [0, 100] et pèse autant que la bande passante et le délai.
+- **Correction (M7)** : lecture des compteurs juste avant chaque installation. Vérifiée sur Mininet (GÉANT
+  TM-11, one-hot, 8 cycles) : perte des liens vue du contrôleur **5,92 % → 0,54 %** (récepteurs : 0,01 % et
+  0,06 %), avec un nombre de routes changées comparable (405 et 359). Coût : 73 ms de lecture avant
+  l'installation, incluse dans t_inst.
+
+### 8.4 Temps de réaction
+
+`reaction_v1.txt` (campagne v1, Mininet, 5 pannes et 5 rétablissements par cas, moyennes en secondes) :
+
+| Topologie | Agent | Changement | t_chad | t_proc (k chemins) | t_lear | t_inst | Total | Bout en bout |
+|---|---|---|---|---|---|---|---|---|
+| GÉANT | DRSIR | panne | 0,019 | 0,477 | 0,555 | 0,166 | 1,264 | 1,317 |
+| GÉANT | DRSIR | rétablissement | 0,030 | 0,430 | 0,537 | 0,178 | 1,236 | 1,278 |
+| GÉANT | RSIR | panne | 0,019 | 0,425 | 0,222 | 0,201 | 0,941 | 0,995 |
+| GÉANT | RSIR | rétablissement | 0,029 | 0,441 | 0,224 | 0,165 | 0,913 | 0,962 |
+| BA-48 | DRSIR | panne | 0,033 | 2,125 | 0,998 | 0,892 | 4,087 | 4,198 |
+| BA-48 | DRSIR | rétablissement | 0,049 | 2,104 | 1,024 | 0,879 | 4,096 | 4,188 |
+| BA-48 | RSIR | panne | 0,033 | 1,988 | 0,803 | 0,705 | 3,594 | 3,709 |
+| BA-48 | RSIR | rétablissement | 0,051 | 2,038 | 0,806 | 0,652 | 3,622 | 3,732 |
+
+- **Détection** : une panne est signalée par le message OpenFlow **PortStatus** envoyé par OVS dès que
+  l'interface tombe (10 pannes sur 10 détectées par cette voie, champ `via: port_status` de `events.jsonl`).
+  La scrutation à 1 s (`OFPPortDescStatsRequest`, `_chad_loop`) n'est qu'un filet de sécurité et n'a jamais
+  servi. Un rétablissement est signalé quand la sonde LLDP, envoyée dès le PortStatus « up », est revenue
+  **dans les deux sens** (d'où un t_chad un peu plus long). L'article donne t_chad = 1 s, qui correspond à une
+  période de scrutation.
+- **Pas d'entraînement pendant une réaction** : une réaction relance exactement le même calcul qu'un cycle
+  périodique, avec un agent neuf. DRSIR : 40 × 30 = 1 200 pas, dont 800 pas de gradient (lots de 15) sur GÉANT ;
+  50 × 30 = 1 500 pas, dont 1 100 de gradient sur BA-48. RSIR : 800 × 30 = 24 000 mises à jour tabulaires
+  (GÉANT) et 2 500 × 30 = 75 000 (BA-48).
+- t_proc (recalcul des 20 plus courts chemins de toutes les paires après le changement, algorithme de Yen) n'est
+  pas compté séparément dans l'article. Il domine sur BA-48 (≈ 2,1 s pour 2 256 paires).
