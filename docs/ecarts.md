@@ -353,3 +353,157 @@ Moyennes des 6 heures, **perte et délai e2e** = récepteurs (vérité terrain) 
   le t_lear de RSIR, dont le code n'a pas changé, ont augmenté de 60 à 100 % (RSIR GÉANT : 0,22 → 0,37 s ;
   t_proc GÉANT en réaction : 0,44 → 0,88 s). Les temps restent inférieurs à ceux de l'article (7,9 et 9,8 s).
 - Ressources (BA-48) : DRSIR 36 % d'un cœur et 330 Mo, RSIR 32 % et 81 Mo (même remarque sur la charge).
+
+## 9. Vérifications après la campagne v2 (29 novembre 2026, après-midi)
+
+Demandes : contrôler Dijkstra_bw et la comptabilité de bout en bout, ajouter DRSIR one-hot + démarrage à chaud,
+remesurer les réactions avec t_snap sur une machine au repos, puis un balayage de charge simulé.
+
+### 9.1 Dijkstra_bw et comptabilité de bout en bout
+
+- **Poids de Dijkstra_bw** : 1 / bwa par lien orienté (`drsir/baselines/dijkstra.py`, bwa = capacité − débit
+  mesuré, plancher 0,005 Mbit/s), pas bwa. Conforme à `OSPF_bwd` des auteurs.
+- **Les quatre métriques de l'article** sont dans le premier tableau de chaque topologie de
+  `docs/results/campaign-standard-mininet-v2/RESULTATS.md` : stretch (sauts du chemin / sauts du plus court
+  chemin en nombre de sauts, moyenne sur les paires), délai moyen **des liens**, perte moyenne des liens, débit
+  moyen **des liens**, tous vus du contrôleur et moyennés sur les liens orientés et les cycles mesurés.
+- **Le « délai » de l'article est le délai moyen des liens** (vue du contrôleur), pas un délai de bout en bout.
+  Le second tableau donne le délai de bout en bout mesuré aux récepteurs, de deux façons : moyenne par paquet et
+  moyenne par flux. Elles peuvent beaucoup différer : DRSIR sur GÉANT, 42,5 ms (liens), 41 ms (par paquet),
+  97 ms (par flux), parce que beaucoup de petits flux passent par des chemins encombrés.
+- **Faille trouvée dans la perte e2e de v1/v2** : elle était calculée par les trous de séquence entre le premier
+  et le dernier paquet reçu de chaque flux ; un flux qui ne reçoit rien n'apparaît pas, et les pertes en tête de
+  flux non plus. Correction M9 : compteurs d'émission dans udpgen, perte = 1 − reçus / émis sur tous les flux.
+  Test réel (`investigate e2e-check`, debug8, lien 1-2 coupé sans reroutage, 6 flux dont 3 traversent ce lien) :
+  847 paquets émis et 0 reçu pour chacun des 3 flux coupés ; **nouvelle perte 50,0 %, ancienne formule 0,0 %**
+  (`docs/results/investigation/e2e_check_blackhole.json`). Tests unitaires : `tests/test_investigation.py`.
+- **Effet sur v2 : aucun.** Les 84 unités v2 ont été recalculées (`campaign rescore`) avec un nombre de paquets
+  émis estimé (max_seq + 1 pour un flux reçu, débit × durée sinon, marqué ≈) : la perte estimée est égale à
+  l'ancienne colonne à 10⁻⁴ près partout ; 0 à 3 flux par unité n'ont rien reçu, chacun d'environ un paquet
+  (débits de l'ordre de 0,0001 Mbit/s). Les 22 flux de GÉANT dont le débit ne remplit jamais un paquet de
+  1 470 octets en 110 s n'émettent rien et ne sont pas comptés.
+- **Offert, émis, reçu** : « émis » est 1 à 2 % sous « offert » même sans perte, car les émetteurs démarrent
+  0,5 s après les récepteurs et prennent un léger retard quand la machine est chargée (médiane 0,992 du débit
+  nominal). La perte est calculée sur l'émis, pas sur l'offert.
+- **Dijkstra_bw revérifié avec les compteurs exacts** (TM-11, `e2e_check_dijkstra_bw_*.json`) : GÉANT,
+  1 187 737 paquets émis et 1 187 737 reçus (perte 0 %, délai 0,19 ms par paquet) ; BA-48, 1 342 772 émis et
+  1 342 674 reçus (0,007 %, 1,65 ms). Son avantage est réel : chemins presque les plus courts (stretch 1,00 à
+  1,07) et calibrage où le lien le plus chargé n'atteint 100 % qu'en routage par sauts à l'heure de pointe ;
+  les agents à apprentissage prennent des détours qui chargent plus de liens.
+- **Bogue trouvé pendant cette vérification (M8)** : sur la première exécution BA-48, 630 flux ont perdu tous
+  leurs paquets pendant 1,4 à 3,3 s après le démarrage du trafic (perte e2e 1,01 %, ancienne formule 0 %).
+  Cause : le premier cycle du processus de connaissance a lu un document Network Data antérieur à la découverte
+  des 23 derniers liens ; 924 paires étaient injoignables dans cette vue, l'installateur a **supprimé** leurs
+  règles d'amorçage, et elles sont restées en trou noir jusqu'à la réaction au changement de topologie (+3,2 s).
+  Correction : une paire absente du document de routes garde ses règles (Ryu et simulateur). Après correction :
+  0,007 % de perte. En v2, aucune unité n'a été touchée (au plus 6 flux par unité avec quelques paquets perdus en
+  tête, comme une perte en file ordinaire). La machine était chargée par les tests lancés en parallèle, ce qui a
+  probablement ralenti le processus de connaissance.
+
+### 9.2 Variante DRSIR one-hot + démarrage à chaud (Mininet, ajoutée à la campagne v2)
+
+`drsir_onehot_warm` = `drsir_onehot` avec `dqn.warm_start=true` (les poids du réseau Online sont gardés d'un
+cycle à l'autre au lieu d'être réinitialisés ; la mémoire de rejeu repart vide). Seules ses 12 unités ont été
+exécutées (mêmes matrices, même calibrage, graine 1), après la correction M8 et avec les compteurs d'émission ;
+les autres algorithmes n'ont pas été relancés. Résultats (moyenne des 6 heures) :
+
+| | GÉANT | BA-48 |
+|---|---|---|
+| Perte e2e (sur l'émis) | 0,01 % | 0,19 % |
+| Délai e2e par paquet / par flux | 1,80 / 4,44 ms | 14,0 / 13,8 ms |
+| Stretch | 1,83 | 1,35 |
+| Délai moyen des liens | 0,90 ms | 0,55 ms |
+| Routes changées par cycle | 285 / 506 | 916 / 2 256 |
+| t_lear | 6,9 s | 7,7 s |
+
+Sur BA-48 c'est la meilleure des trois versions de DRSIR (DRSIR 1,34 % et 90 ms, one-hot à froid 0,68 % et
+30,7 ms) et le démarrage à chaud divise par près de deux les changements de routes (916 contre 1 680). Sur
+GÉANT, perte et délai comparables au one-hot à froid, mais un stretch plus élevé (1,83 contre 1,41). Dijkstra_bw
+reste meilleur sur les deux topologies.
+
+### 9.3 Temps de réaction remesurés, machine au repos
+
+Les 4 unités de panne (5 pannes et 5 rétablissements, DRSIR et RSIR, deux topologies) ont été relancées seules,
+autres applications fermées, avec t_snap enregistré par réaction (`reactions.jsonl`, champs `t_snap` et
+`snapshot_ok`). La première exécution v2 est gardée dans `runs/campaign-standard-mininet-v2/units-failure-run1`.
+Code du snapshot inchangé. Moyennes en secondes (panne / rétablissement pour t_snap) :
+
+| Topologie | Agent | t_chad | t_proc (k chemins) | t_lear | t_snap | t_inst − t_snap | t_inst | Total | v2, 1ʳᵉ exécution | v1 (sans snapshot) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GÉANT | DRSIR | 0,020 | 0,553 | 0,634 | 0,119 / 0,120 | 0,269 | 0,388 | 1,608 | 2,923 | 1,264 |
+| GÉANT | RSIR | 0,018 | 0,437 | 0,220 | 0,111 / 0,121 | 0,204 | 0,316 | 1,062 | 2,086 | 0,941 |
+| BA-48 | DRSIR | 0,029 | 2,010 | 0,911 | 0,626 / 0,548 | 2,009 | 2,635 | 5,681 | 5,743 | 4,087 |
+| BA-48 | RSIR | 0,039 | 1,943 | 0,786 | 0,536 / 0,537 | 0,823 | 1,359 | 4,178 | 4,087 | 3,594 |
+
+- **t_inst contient t_snap** ; total = t_chad + t_proc + t_lear + t_inst + délai de lecture du document de routes.
+- **Aucune lecture hors délai** sur les 40 réactions (`snapshot_ok` toujours vrai). Maximum de t_snap : 0,17 s
+  (GÉANT), 0,79 s (BA-48).
+- **Ce qui se passe quand une lecture dépasse le délai** (vu dans le code, non modifié) : l'installateur
+  attend la réponse de chaque commutateur l'une après l'autre, 0,5 s au plus chacune ; avec plusieurs
+  commutateurs en retard l'attente se cumule (jusqu'à 1,7 s observé lors de la première exécution v2). Ensuite
+  il installe quand même et note `snapshot_ok = false`. La mesure n'est pas faussée : la réponse tardive est
+  absorbée à son arrivée par `OfferedAccumulator`, et OVS traite les messages d'un canal OpenFlow dans l'ordre,
+  donc les compteurs lus datent d'avant les modifications de règles. Un dépassement coûte du temps, pas de
+  justesse.
+- **GÉANT** : sur machine au repos, les réactions sont presque deux fois plus rapides que lors de la première
+  exécution v2 (DRSIR 1,61 s contre 2,92 s) ; la charge de la machine expliquait l'essentiel de la régression.
+  Par rapport à v1, le surcoût restant est t_snap (≈ 0,12 s) plus un t_inst un peu plus long.
+- **BA-48** : inchangé par rapport à la première exécution v2 (5,68 s contre 5,74 s). Il est dominé par t_proc
+  (≈ 2 s, 20 plus courts chemins pour 2 256 paires) et par l'installation : un agent DRSIR neuf change presque
+  toutes les routes (2 197 paires en moyenne) contre 877 pour RSIR, d'où t_inst − t_snap = 2,0 s contre 0,8 s.
+- Pas d'entraînement dans t_inst ; t_lear correspond à 1 200 pas (800 de gradient) sur GÉANT et 1 500 pas
+  (1 100 de gradient) sur BA-48 pour DRSIR (inchangé, voir 8.4). Les temps restent inférieurs à ceux de
+  l'article (7,9 et 9,8 s pour DRSIR).
+
+### 9.4 Balayage de charge (SIMULÉ)
+
+`docs/results/load-sweep-sim` (`uv run python -m drsir.experiments.load_sweep run`), **simulateur uniquement**.
+Matrice de l'heure de pointe du calibrage (GÉANT TM-09, BA-48 TM-10) jouée à 0,5×, 1×, 1,5× et 2× le niveau
+`peak_hops` (paramètre `traffic.target_peak_util`, aucune valeur par défaut modifiée), 8 algorithmes, 3 graines
+pour DRSIR, DRSIR one-hot, DRSIR one-hot + démarrage à chaud et RSIR, 1 graine pour les Dijkstra ; 128 unités,
+17,9 min sur 6 processus. Perte e2e (vérité du modèle, moyenne ± écart type entre graines) :
+
+| Charge | GÉANT : DRSIR | one-hot | one-hot + chaud | RSIR | meilleur Dijkstra | BA-48 : DRSIR | one-hot | one-hot + chaud | RSIR | meilleur Dijkstra |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0,5× | 3,2 % | 0,4 % | 0,05 % | 0,0 % | 0,0 % (bw, loss, comp) | 0,0 % | 0,0 % | 0,0 % | 0,6 % | 0,0 % (bw, loss, comp) |
+| 1× | 3,8 % | 0,5 % | 0,1 % | 0,0 % | 0,0 % (bw, comp) | 6,0 % | 2,5 % | **0,02 %** | 11,1 % | 0,03 % (loss) |
+| 1,5× | 4,5 % | 2,1 % | 2,0 % | 2,6 % | 1,0 % (bw) | 15,1 % | 11,0 % | **1,9 %** | 30,2 % | 6,2 % (loss) |
+| 2× | 8,2 % | 8,0 % | 5,9 % | 8,2 % | **4,3 %** (bw) | 22,7 % | 19,5 % | **8,4 %** | 43,0 % | 19,8 % (loss) |
+
+- **BA-48** : DRSIR (agent des auteurs) fait mieux que RSIR à toutes les charges ≥ 1× (perte environ moitié
+  moindre, délai e2e 280 contre 570 ms à 1×) : même sens que l'article. DRSIR one-hot + démarrage à chaud est le
+  meilleur de tous dès 1×, Dijkstra compris, et change deux fois moins de routes (1 000 à 1 200 paires sur
+  2 256 contre plus de 2 000 pour les autres agents).
+- **GÉANT** : jusqu'à 1×, RSIR et les Dijkstra bw, loss, comp ne perdent rien ; DRSIR perd déjà 3 à 4 % à 0,5×
+  (stretch 2,0 : l'indice dominant commun à toutes les paires, section 8.1, fait faire des détours inutiles à
+  faible charge). À 2×, Dijkstra_bw est le meilleur (4,3 %), DRSIR, one-hot et RSIR sont ex aequo vers 8 %.
+- **Dijkstra_bw se dégrade avec la charge sur BA-48** (0 % à 0,5×, 1,6 % à 1×, 35,6 % à 2×) et ses changements de
+  routes passent de 616 à 2 023 paires : toutes les paires se déplacent en même temps vers les liens les moins
+  chargés du cycle précédent (oscillation). Dijkstra_delay oscille déjà à 0,5× sur BA-48 (26 % de perte).
+- Le modèle fluide produit des files d'attente beaucoup plus longues que Mininet (délais e2e de plusieurs
+  centaines de ms à 1× et plus) : comparer les algorithmes entre eux, pas les valeurs absolues avec Mininet. La
+  campagne Mininet ne contient pas TM-10 sur BA-48 (son heure de pointe de calibrage).
+
+### 9.5 Campagne complète sur le simulateur (SIMULÉ)
+
+`docs/results/campaign-full-sim` : profil `full` (toutes les matrices, 28 cycles mesurés sur GÉANT et 38 sur
+BA-48 comme chez les auteurs, 10 pannes par cas), 8 algorithmes dont one-hot + démarrage à chaud, 244 unités en
+76,5 min sur 6 processus (option `--jobs`, ajoutée pour tenir le budget de temps : 4,4 h estimées en séquentiel).
+Les temps de calcul (t_proc, t_lear) sont gonflés par la concurrence ; les temps de réaction simulés ne sont de
+toute façon pas des mesures (t_chad fixé à 1 s, t_inst du modèle). Perte et délai e2e (modèle), moyennes sur
+toutes les heures :
+
+| | GÉANT perte e2e | GÉANT délai e2e (ms) | GÉANT stretch | BA-48 perte e2e | BA-48 délai e2e (ms) | BA-48 stretch |
+|---|---|---|---|---|---|---|
+| DRSIR | 3,29 % | 230 | 2,01 | 2,51 % | 169 | 1,59 |
+| DRSIR one-hot | 0,49 % | 72 | 1,79 | 1,18 % | 74 | 1,50 |
+| DRSIR one-hot + chaud | 0,18 % | 26 | 2,17 | **0,00 %** | **2,0** | 1,29 |
+| RSIR | 0,11 % | 20 | 1,78 | 8,70 % | 476 | 1,56 |
+| Dijkstra_delay | 6,31 % | 141 | 1,72 | 45,45 % | 1 460 | 2,03 |
+| Dijkstra_loss | 0,06 % | 21 | 1,00 | 0,01 % | 8,8 | 1,00 |
+| Dijkstra_bw | **0,02 %** | **12** | 1,08 | 0,64 % | 64 | 1,04 |
+| Dijkstra_comp | 0,03 % | 16 | 1,11 | 23,73 % | 654 | 1,48 |
+
+Mêmes conclusions que sur Mininet et le balayage de charge : sur BA-48, DRSIR fait mieux que RSIR (délai moyen
+des liens 62 % plus bas, article 24 %) et one-hot + démarrage à chaud est le meilleur de tous ; sur GÉANT, DRSIR
+(agent scalaire des auteurs) est l'avant-dernier, derrière RSIR et les Dijkstra, sens contraire de l'article.

@@ -74,11 +74,14 @@ def plan(profile: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def estimate_s(units: List[Dict[str, Any]], backend: str, t_mon: float = 10.0) -> float:
     if backend == "sim":
-        per_cycle = {"geant23": 0.7, "ba48": 1.6, "debug8": 0.3}
+        # seconds per simulated cycle, measured on the standard sim campaign (one process, idle machine)
+        per_cycle = {("geant23", "drsir"): 0.70, ("geant23", "drsir_onehot"): 4.13, ("geant23", "rsir"): 0.37,
+                     ("ba48", "drsir"): 1.52, ("ba48", "drsir_onehot"): 6.95, ("ba48", "rsir"): 1.46}
+        other = {"geant23": 0.13, "ba48": 0.61, "debug8": 0.05}
         total = 0.0
         for u in units:
             n = u["warmup"] + (u["measure"] if u["kind"] == "perf" else 3 * u["count"])
-            total += n * per_cycle.get(u["topology"], 1.0) * (3 if u["algorithm"] == "rsir" and u["topology"] == "ba48" else 1)
+            total += n * per_cycle.get((u["topology"], u["algorithm"]), other.get(u["topology"], 1.0))
         return total
     total = 0.0
     for u in units:
@@ -388,6 +391,8 @@ def run_campaign(args: argparse.Namespace) -> int:
         return 0
     res = profile.get("resources") or {}
     t0 = time.time()
+    if args.backend == "sim" and args.jobs > 1:
+        return _run_sim_parallel(todo, profile, cdir, args.jobs)
     for i, u in enumerate(todo, 1):
         t_u = time.time()
         print("[%d/%d] %s ..." % (i, len(todo), u["id"]), flush=True)
@@ -414,6 +419,40 @@ def run_campaign(args: argparse.Namespace) -> int:
                 out["duration_s"]), flush=True)
         left = estimate_s(todo[i:], args.backend)
         print("   elapsed %.0f min, about %.0f min left" % ((time.time() - t0) / 60, left / 60), flush=True)
+    from drsir.experiments.campaign_report import build_report
+
+    build_report(cdir)
+    return 0
+
+
+def _sim_unit(job) -> str:
+    """Worker: one sim unit in its own process (one torch thread), saved like the sequential runner."""
+    import torch
+
+    torch.set_num_threads(1)
+    u, seed, cdir = job
+    t_u = time.time()
+    out = run_perf_sim(u, seed) if u["kind"] == "perf" else run_failure_sim(u, seed)
+    out.update({"unit": u, "backend": "sim", "duration_s": time.time() - t_u, "finished": time.time(),
+                "parallel_worker": True})
+    atomic_write_json(os.path.join(cdir, "units", u["id"] + ".json"), out)
+    return u["id"]
+
+
+def _run_sim_parallel(todo: List[Dict[str, Any]], profile: Dict[str, Any], cdir: str, jobs: int) -> int:
+    """Sim units are independent and seeded: running them in parallel gives the same routes and
+    metrics; only the measured compute times (t_proc, t_lear, t_inst) are inflated by contention."""
+    from multiprocessing import Pool
+
+    est = {u["id"]: estimate_s([u], "sim") for u in todo}
+    order = sorted(todo, key=lambda u: -est[u["id"]])
+    total, done_est, t0 = sum(est.values()), 0.0, time.time()
+    with Pool(jobs) as pool:
+        for i, uid in enumerate(pool.imap_unordered(_sim_unit, [(u, profile["seed"], cdir) for u in order]), 1):
+            done_est += est[uid]
+            el = time.time() - t0
+            print("[%d/%d] %s  elapsed %.1f min, about %.0f min left" % (
+                i, len(order), uid, el / 60, el / done_est * (total - done_est) / 60), flush=True)
     from drsir.experiments.campaign_report import build_report
 
     build_report(cdir)
@@ -455,6 +494,7 @@ def main(argv=None) -> int:
     r.add_argument("--dir")
     r.add_argument("--yes", action="store_true", help="start a Mininet campaign without asking")
     r.add_argument("--dry-run", action="store_true", help="print the plan and the estimate only")
+    r.add_argument("--jobs", type=int, default=1, help="sim only: parallel worker processes")
     r.add_argument("--only", help="comma list of variants, algorithms or kinds (perf, failure, failure:<topology>)")
     r.set_defaults(func=run_campaign)
     rs = sub.add_parser("rescore")
@@ -462,7 +502,7 @@ def main(argv=None) -> int:
     rs.set_defaults(func=rescore)
     p = sub.add_parser("report")
     p.add_argument("dir")
-    p.set_defaults(func=lambda a: __import__("drsir.experiments.campaign_report", fromlist=["x"]).build_report(a.dir) or 0)
+    p.set_defaults(func=lambda a: __import__("drsir.experiments.campaign_report", fromlist=["x"]).build_report(a.dir) and 0)
     args = ap.parse_args(argv)
     return args.func(args)
 

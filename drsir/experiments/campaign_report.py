@@ -267,6 +267,10 @@ def _summary(cdir, meta, rows, reactions, resources, label) -> str:
     if label.startswith("SIM"):
         L += ["> **Résultats simulés** (modèle fluide, `docs/sim_model.md`). Ils ne remplacent pas l'émulation "
               "Mininet et ne doivent pas être mélangés avec elle.", ""]
+        if any(u.get("parallel_worker") for u in _units(cdir)):
+            L += ["Unités exécutées en parallèle (`--jobs`) : routes et métriques identiques à une exécution "
+                  "séquentielle (unités indépendantes, graines fixées) ; les temps de calcul mesurés (t_proc, t_lear) "
+                  "sont gonflés par la concurrence entre processus (environ ×2).", ""]
     L += ["Généré automatiquement à partir des fichiers bruts `units/*.json` par `drsir.experiments.campaign_report`. "
           "Tableaux : `results.csv`, `reactions.csv`%s." % (", `resources.csv`" if resources else ""), "",
           "Métriques mesurées comme dans l'article (vue du contrôleur, moyennes sur les liens et sur les cycles mesurés). "
@@ -349,7 +353,7 @@ def _summary(cdir, meta, rows, reactions, resources, label) -> str:
             f3 = lambda v: "—" if v != v else "%.3f" % v
             L.append("| %s | %s | %d | %.3f | %.3f | %.3f | %s | %s | %.3f | %.3f | %s | %s | %s |" % (
                 topo, LABEL[algo], len(ds), m("t_chad"), m("t_proc"), m("t_lear"),
-                f3(m("t_snap")) if has_snap else "non mesuré",
+                f3(m("t_snap")) if has_snap else ("sans objet" if label.startswith("SIM") else "non mesuré"),
                 f3(statistics.mean([x["t_inst"] - x["t_snap"] for x in ds if x.get("t_snap") is not None]))
                 if has_snap else "—", m("t_inst"), m("total"),
                 "%.3f" % m("t_end_to_end") if any(x.get("t_end_to_end") for x in ds) else "—",

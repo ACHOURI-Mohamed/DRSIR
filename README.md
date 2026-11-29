@@ -74,9 +74,11 @@ make stop
 | `uv run python -m drsir.experiments.sweep --topology geant23` | balayage des hyperparamètres (Fig. 2) |
 | `uv run python -m drsir.experiments.validate_mininet` | validation des mesures sur Mininet (debug8) |
 | `uv run python -m drsir.experiments.closed_loop --backend mininet --failures 3` | boucle fermée et pannes |
-| `uv run python -m drsir.experiments.investigate traffic\|dqn\|simcheck\|churn\|bias\|reaction\|mininet-ab` | diagnostics (`docs/results/investigation`, `docs/ecarts.md` section 8) |
+| `uv run python -m drsir.experiments.investigate traffic\|dqn\|simcheck\|churn\|bias\|reaction\|mininet-ab\|e2e-check` | diagnostics (`docs/results/investigation`, `docs/ecarts.md` sections 8 et 9) |
+| `uv run python -m drsir.experiments.load_sweep run --jobs 6` | balayage de charge 0,5× à 2× à l'heure de pointe, **simulateur** (`docs/results/load-sweep-sim`) |
 
-Algorithmes : `drsir`, `drsir_onehot` (notre amélioration), `rsir`, `dijkstra_hops`, `dijkstra_delay`,
+Algorithmes : `drsir`, `drsir_onehot` (notre amélioration), `drsir_onehot_warm` (one-hot + démarrage à chaud,
+variante de campagne), `rsir`, `dijkstra_hops`, `dijkstra_delay`,
 `dijkstra_loss`, `dijkstra_bw`, `dijkstra_comp`. Tous les paramètres sont dans `config/default.yaml`.
 On peut les surcharger avec `--set section.clé=valeur`.
 
@@ -121,7 +123,10 @@ un bandeau rappelle que les valeurs sont simulées.
 - `docs/results/phase5_closed_loop` : boucle fermée et temps de réaction.
 - `docs/results/campaign-*` : campagnes, avec figures et page de synthèse `RESULTATS.md`. La campagne v1
   (`campaign-standard-mininet`) utilise l'ancien agent, le calibrage du trafic des auteurs et l'ancienne
-  attribution de la perte ; la v2 (`campaign-standard-mininet-v2`) les valeurs par défaut actuelles.
+  attribution de la perte ; la v2 (`campaign-standard-mininet-v2`) les valeurs par défaut actuelles, plus la
+  variante one-hot + démarrage à chaud et les temps de réaction remesurés sur machine au repos (section 9).
+- `docs/results/campaign-full-sim` : campagne complète, **simulée** (toutes les heures, durées des auteurs).
+- `docs/results/load-sweep-sim` : balayage de charge, **simulé**.
 - `docs/results/investigation` : diagnostics de l'agent, du calibrage du trafic, des changements de routes, du
   biais de la perte et des temps de réaction (conclusions : `docs/ecarts.md`, section 8).
 

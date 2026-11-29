@@ -158,10 +158,10 @@ t_proc = calcul des k chemins (Processing Module). t_inst = installation complè
 
 | Topologie | Algorithme | n | t_chad | t_proc (k chemins) | t_lear | t_snap | t_inst − t_snap | t_inst | Total | Bout en bout | Snapshot hors délai | Article (t_chad + t_lear + t_inst = total) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ba48 | DRSIR | 5 | 0.101 | 1.988 | 0.932 | non mesuré | — | 2.637 | 5.743 | 5.866 | — | 1.0 + 7.2 + 1.6 = 9.8 s |
-| ba48 | RSIR | 5 | 0.031 | 1.924 | 0.791 | non mesuré | — | 1.300 | 4.087 | 4.185 | — | 1.0 + 4.7 + 1.6 = 7.3 s |
-| geant23 | DRSIR | 5 | 0.035 | 0.811 | 1.274 | non mesuré | — | 0.734 | 2.923 | 2.992 | — | 1.0 + 5.3 + 1.6 = 7.9 s |
-| geant23 | RSIR | 5 | 0.039 | 0.875 | 0.512 | non mesuré | — | 0.618 | 2.086 | 2.160 | — | 1.0 + 2.8 + 1.6 = 5.4 s |
+| ba48 | DRSIR | 5 | 0.029 | 2.010 | 0.911 | 0.626 | 2.009 | 2.635 | 5.681 | 5.791 | 0 / 5 | 1.0 + 7.2 + 1.6 = 9.8 s |
+| ba48 | RSIR | 5 | 0.039 | 1.943 | 0.786 | 0.536 | 0.823 | 1.359 | 4.178 | 4.294 | 0 / 5 | 1.0 + 4.7 + 1.6 = 7.3 s |
+| geant23 | DRSIR | 5 | 0.020 | 0.553 | 0.634 | 0.119 | 0.269 | 0.388 | 1.608 | 1.657 | 0 / 5 | 1.0 + 5.3 + 1.6 = 7.9 s |
+| geant23 | RSIR | 5 | 0.018 | 0.437 | 0.220 | 0.111 | 0.204 | 0.316 | 1.062 | 1.099 | 0 / 5 | 1.0 + 2.8 + 1.6 = 5.4 s |
 
 ## Ressources des agents (Fig. 6, 48 nœuds)
 
