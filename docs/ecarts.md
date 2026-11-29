@@ -90,7 +90,32 @@ et debug8, 200 épisodes × 30 pas, 10 répétitions). Données brutes : `runs/s
    s'explique par le point 2.
 5. **Temps d'apprentissage** : 0,5 à 0,9 s par exécution de l'Algorithme 1 en fonctionnement (40 épisodes,
    GÉANT), contre 5,3 s dans l'article (machine et cadre logiciel différents).
-
+6. **Campagne `standard` sur Mininet** (`docs/results/campaign-standard-mininet`, 6 matrices par
+   topologie, 7 algorithmes, 10 cycles mesurés, 5 pannes par topologie et par agent, 88 unités sans échec) :
+   - *GÉANT-23* : DRSIR (scalaire) a un délai moyen des liens bien plus haut que tous les autres
+     (9,1 ms contre 0,02 à 2,3 ms), surtout à l'heure de pointe (45 ms à TM-11, perte e2e 2,7 %) :
+     l'indice commun choisi pour toutes les paires fait passer beaucoup de trafic par un lien à
+     1,55 Mbit/s. Le sens est **contraire** à l'article (DRSIR 14 % plus bas que RSIR). DRSIR one-hot :
+     délai 0,07 ms et perte e2e 0,01 %.
+   - *BA-48* (réseau surchargé) : DRSIR et DRSIR one-hot ont la perte la plus basse (vue contrôleur
+     0,097 / 0,098 contre 0,12 à 0,17 ; e2e 0,48 / 0,43 contre 0,57 à 0,69), le stretch le plus bas
+     et le débit le plus haut, comme dans l'article. Leur délai moyen des liens est en revanche le plus
+     haut (268 / 313 ms contre 12 à 130 ms) : ils gardent plus de trafic sur des chemins courts, dont
+     les files se remplissent, au lieu de le perdre ailleurs. Ici aussi, le sens est contraire à l'article
+     pour le délai.
+   - *Perte vue du contrôleur de DRSIR one-hot sur GÉANT* (≈ 5 %) alors que la perte e2e est ≈ 0 :
+     c'est la limite M5. Les routes changent à chaque cycle (346 paires sur 506 en moyenne), et les
+     compteurs des règles mélangent alors deux chemins. La perte e2e fait foi.
+   - *Réactions* (5 pannes) : GÉANT 1,26 s (DRSIR) / 0,94 s (RSIR), BA-48 4,09 s / 3,59 s, contre 7,9 /
+     5,4 / 9,8 / 7,3 s dans l'article. Sur BA-48, le recalcul des k chemins (`t_proc` ≈ 2,1 s) domine.
+   - *Ressources* (BA-48) : DRSIR 27 % d'un cœur et 330 Mo, RSIR 25 % et 81 Mo (article 29 / 32 % et
+     279 / 287 Mo). PyTorch explique l'écart de mémoire.
+   - *Même campagne sur le simulateur* (`docs/results/campaign-standard-sim`, **SIMULÉ**, jamais mélangé
+     aux chiffres Mininet) : mêmes tendances qualitatives. Sur BA-48, les deux DRSIR ont la perte e2e la
+     plus basse (0,49 / 0,44 contre 0,71 à 0,86). Sur GÉANT, DRSIR scalaire a le délai le plus haut
+     (128 ms contre 2 à 52 ms), et one-hot le réduit à 41 ms. Les valeurs absolues diffèrent de Mininet, car
+     le modèle fluide représente les files d'attente autrement (`docs/sim_model.md`). Le t_chad simulé vaut
+     1 s, car le simulateur détecte les changements au cycle de scrutation.
 7. **Temps de réaction mesurés sur Mininet** (GÉANT-23, TM-11, DRSIR, 3 pannes + 3 rétablissements,
    `docs/results/phase5_closed_loop`) : t_chad = 0,020 s, t_lear = 0,556 s, t_inst = 0,018 s, réaction
    de bout en bout = 1,21 s (article : 1 s + 5,3 s + 1,6 s = 7,9 s). La détection passe par les messages
