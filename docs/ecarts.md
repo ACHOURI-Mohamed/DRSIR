@@ -313,3 +313,41 @@ sur Mininet avec les compteurs des règles (`flow_offered`, écart M5). Quantifi
   (GÉANT) et 2 500 × 30 = 75 000 (BA-48).
 - t_proc (recalcul des 20 plus courts chemins de toutes les paires après le changement, algorithme de Yen) n'est
   pas compté séparément dans l'article. Il domine sur BA-48 (≈ 2,1 s pour 2 256 paires).
+
+### 8.5 Campagne standard v2 sur Mininet
+
+**Valeurs par défaut modifiées entre v1 et v2** (les valeurs v1 restent sélectionnables) :
+`dqn.state_encoding: scalar_raw` (v1 : `scalar`), `dqn.eps_schedule: authors` (v1 : `report`),
+`dqn.store_last_transition: false` (v1 : `true`), `traffic.calibration: peak_hops` (v1 : `authors`),
+`monitoring.offered_attribution: snapshot` (v1 : `interval`). DRSIR one-hot hérite des deux premiers
+changements (agent des auteurs, entrée one-hot, 200 épisodes, démarrage à froid). Ajouts sans effet par défaut :
+`dqn.seed_mode`, `dqn.target_sync`, stratégies `diag_*`.
+
+Résultats : `docs/results/campaign-standard-mininet-v2` (88 unités sur 88, 3 h 32, le 29 novembre 2026).
+Moyennes des 6 heures, **perte et délai e2e** = récepteurs (vérité terrain) :
+
+| | GÉANT perte e2e | GÉANT délai e2e (ms) | GÉANT routes changées | BA-48 perte e2e | BA-48 délai e2e (ms) | BA-48 routes changées |
+|---|---|---|---|---|---|---|
+| DRSIR | 1,28 % | 41,4 | 383 / 506 | 1,34 % | 90,0 | 1 978 / 2 256 |
+| DRSIR one-hot | 0,02 % | 2,0 | 347 | 0,68 % | 30,7 | 1 680 |
+| RSIR | 0,10 % | 5,5 | 452 | 5,59 % | 179,5 | 2 127 |
+| Dijkstra_delay | 0,28 % | 12,4 | 154 | 8,81 % | 248,2 | 1 160 |
+| Dijkstra_loss | 3,41 % | 41,1 | 347 | 11,87 % | 351,5 | 2 015 |
+| Dijkstra_bw | 0,00 % | 0,2 | 160 | 0,00 % | 0,3 | 509 |
+| Dijkstra_comp | 0,30 % | 9,5 | 413 | 31,25 % | 619,2 | 2 175 |
+
+- **BA-48** : avec un trafic calibré (au lieu d'un réseau saturé partout), DRSIR a un délai moyen des liens
+  22 % plus bas que RSIR (article : 24 %) et une perte 67 % plus basse : **même sens que l'article**, ce qui
+  n'était pas le cas en v1 pour le délai. Mais Dijkstra_bw (stretch 1,00, perte e2e 0,00 %) fait mieux que
+  tous les autres, et DRSIR one-hot fait mieux que DRSIR.
+- **GÉANT** : DRSIR reste le plus mauvais en délai (42,5 ms en moyenne des liens contre 0,05 à 7,4 ms),
+  **sens contraire** de l'article, pour la raison établie en 8.1 (indice dominant commun à toutes les paires).
+- La perte vue du contrôleur est maintenant cohérente avec la perte e2e (GÉANT one-hot : 0,48 % contre 5,36 %
+  en v1, pour 0,02 % mesuré), grâce à M7.
+- **Temps de réaction plus longs qu'en v1** (GÉANT DRSIR 2,92 s contre 1,26 s ; BA-48 5,74 s contre 4,09 s).
+  Deux causes mesurées : (1) la lecture des compteurs avant installation (M7) coûte en moyenne 0,13 s sur GÉANT
+  et 0,76 s sur BA-48 (maximum 1,7 s, quelques lectures au-delà du délai de 0,5 s par commutateur), soit environ
+  un tiers de t_inst ; (2) la machine était plus chargée pendant la v2 (navigateurs et bureau actifs) : t_proc et
+  le t_lear de RSIR, dont le code n'a pas changé, ont augmenté de 60 à 100 % (RSIR GÉANT : 0,22 → 0,37 s ;
+  t_proc GÉANT en réaction : 0,44 → 0,88 s). Les temps restent inférieurs à ceux de l'article (7,9 et 9,8 s).
+- Ressources (BA-48) : DRSIR 36 % d'un cœur et 330 Mo, RSIR 32 % et 81 Mo (même remarque sur la charge).
