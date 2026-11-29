@@ -130,7 +130,10 @@ class PathStateProcessor:
         if formula == "auto":
             formula = "flow_offered" if "flows" in su_curr else "interval_bytes"
         if formula == "flow_offered":
-            offered = self.offered_bytes(su_prev.get("flows", {}), su_curr.get("flows", {}), pu)
+            if "offered" in su_curr:   # attributed with pre-install snapshots (OfferedAccumulator)
+                offered = float(su_curr["offered"].get(str(pu), 0))
+            else:
+                offered = self.offered_bytes(su_prev.get("flows", {}), su_curr.get("flows", {}), pu)
             loss = (offered - d_rx_v) / offered if offered > 0 else 0.0
         elif formula == "interval_bytes":
             loss = (d_tx - d_rx_v) / d_tx if d_tx > 0 else 0.0

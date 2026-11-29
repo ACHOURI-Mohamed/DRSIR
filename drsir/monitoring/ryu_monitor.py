@@ -29,7 +29,7 @@ from ryu.lib import hub
 from ryu.lib.packet import ethernet, lldp, packet
 from ryu.ofproto import ofproto_v1_3
 
-from drsir.monitoring.netdata import make_network_data
+from drsir.monitoring.netdata import make_network_data, OfferedAccumulator
 from drsir.repositories.store import Repositories
 from drsir.topology.model import HOST_PORT, load_topology
 
@@ -70,6 +70,11 @@ class DrsirMonitor(app_manager.RyuApp):
         self.lldp_samples = {}         # "src-dst" -> [ms, ...] for the current cycle
         self.n_echo = int(self.cfg["monitoring"].get("echo_samples", 3))
         self.n_lldp = int(self.cfg["monitoring"].get("lldp_rounds", 3))
+        # snapshot: pair-rule counters are also read right before every installation (see
+        # OfferedAccumulator); interval (campaign v1): offered bytes from two periodic readings only
+        self.attribution = self.cfg["monitoring"].get("offered_attribution", "snapshot")
+        self.offered = OfferedAccumulator()
+        self.snapshot_waiters = {}     # (dpid, xid) -> hub.Event, pre-install flow-stats requests
         self.samples = []
         self.seq = 0
         self.cycle_id = 0
@@ -245,8 +250,7 @@ class DrsirMonitor(app_manager.RyuApp):
         """Bytes matched by each pair rule = bytes the switch handed to the output port
         (counted BEFORE the egress queue, unlike the port tx counter)."""
         dp = ev.msg.datapath
-        entry = self.pending_stats.setdefault(dp.id, {"t": time.time(), "ports": {}})
-        flows = entry.setdefault("flows", {})
+        msg_flows = {}
         for st in ev.msg.body:
             try:
                 src = int(st.match["ipv4_src"].rsplit(".", 1)[1])
@@ -254,9 +258,47 @@ class DrsirMonitor(app_manager.RyuApp):
                 port = st.instructions[0].actions[0].port
             except (KeyError, IndexError, AttributeError):
                 continue
-            flows["%d-%d" % (src, dst)] = [int(port), int(st.byte_count), int(st.packet_count)]
-        if not (ev.msg.flags & dp.ofproto.OFPMPF_REPLY_MORE):
+            msg_flows["%d-%d" % (src, dst)] = [int(port), int(st.byte_count), int(st.packet_count)]
+        last_part = not (ev.msg.flags & dp.ofproto.OFPMPF_REPLY_MORE)
+        if self.attribution == "snapshot":
+            self.offered.absorb(dp.id, msg_flows)      # in arrival order = reading order per switch
+        waiter = self.snapshot_waiters.get((dp.id, ev.msg.xid))
+        if waiter is not None:                          # pre-install snapshot, not a periodic sample
+            if last_part:
+                self.snapshot_waiters.pop((dp.id, ev.msg.xid), None)
+                waiter.set()
+            return
+        entry = self.pending_stats.setdefault(dp.id, {"t": time.time(), "ports": {}})
+        entry.setdefault("flows", {}).update(msg_flows)
+        if last_part:
+            if self.attribution == "snapshot":
+                entry["offered"] = self.offered.cut(dp.id)
             self.flow_done.add(dp.id)
+
+    def snapshot_flows(self, dpids, timeout=0.5):
+        """Read the pair-rule counters of `dpids` now (called by the Installation Module right
+        before it modifies rules). Returns True if every switch answered in time."""
+        if self.attribution != "snapshot":
+            return True
+        from drsir.installation.ryu_install import ROUTE_COOKIE
+
+        events = []
+        for n in dpids:
+            dp = self.datapaths.get(n)
+            if dp is None:
+                continue
+            ofp, parser = dp.ofproto, dp.ofproto_parser
+            msg = parser.OFPFlowStatsRequest(dp, 0, ofp.OFPTT_ALL, ofp.OFPP_ANY, ofp.OFPG_ANY,
+                                             ROUTE_COOKIE, 0xFFFFFFFFFFFFFFFF, parser.OFPMatch())
+            dp.set_xid(msg)
+            e = hub.Event()
+            self.snapshot_waiters[(n, msg.xid)] = e
+            dp.send_msg(msg)
+            events.append(e)
+        ok = True
+        for e in events:
+            ok = e.wait(timeout=timeout) and ok
+        return ok
 
     # ------------------------------------------------------------------ loops
     def _monitor_loop(self):

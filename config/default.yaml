@@ -20,6 +20,10 @@ monitoring:
   probe_period: 10.0        # delay probes sent once per t_mon by default
   echo_samples: 3           # echo RTT = min of n samples (measured before the LLDP burst)
   lldp_rounds: 3            # LLDP time = min of n paced probe rounds
+  offered_attribution: snapshot  # snapshot (default since campaign v2): rule counters are also read right
+                            #   before each installation, so bytes are credited to the port they really used
+                            # interval (campaign v1): two periodic readings only; a rule modified during the
+                            #   interval credits its whole increment to its NEW port (phantom loss)
 
 processing:
   k: 20                     # candidate paths per pair (Table I)
@@ -53,13 +57,19 @@ dqn:                        # Routing Module, Algorithm 1
   eps_max: 1.0
   eps_decr: 0.0025          # 1/400 (Table I)
   eps_min: 0.05             # not in paper; authors' code
-  eps_schedule: report      # report: max(eps_min, eps_max - steps*decr) | authors: decay starts after rss
-  state_encoding: scalar    # scalar (index scaled to [0,1]) | scalar_raw (authors) | onehot
+  eps_schedule: authors     # authors (default since campaign v2): min(1, eps_max + rss*decr - steps*decr),
+                            #   i.e. eps = 1 until step rss, then decays | report: max(eps_min, eps_max - steps*decr)
+  state_encoding: scalar_raw  # scalar_raw (authors, default since v2): raw pair index 0..N(N-1)-1 as a float
+                            # scalar: index scaled to [0,1] (campaign v1) | onehot (drsir_onehot)
   next_state: zigzag        # zigzag (authors' code) | random
   steps_per_episode: 30     # m (paper V-D)
   episodes: auto            # auto: 40 for N<=32, 50 otherwise (authors' operational values); or an int
   tuning_episodes: 200      # Fig. 2 protocol
   warm_start: false         # Algorithm 1 line 1 re-initialises every run
+  seed_mode: per_cycle      # per_cycle: new seed each run | fixed: same seed every run (churn diagnostic)
+  target_sync: true         # false reproduces the authors' bug (Target NN never updated); diagnostic only
+  store_last_transition: false  # authors' code: the last transition of each episode is never stored
+                               # (true in campaign v1)
   device: cpu
 
 rsir:                       # tabular Q-learning on path-state (RSIRpaths)
@@ -88,7 +98,11 @@ traffic:
   generator: udpgen         # udpgen | iperf3
   scale: auto               # multiplies BOTH link capacities and traffic-matrix rates; auto: 0.1 for ba48
                             # (laptop limit, measured: generator exact up to 1.7 Gbps), 1.0 otherwise
-  tm_scale: auto            # auto: 0.01 for geant23 (Gbps TMs on /100-scaled links), 1.0 otherwise
+  tm_scale: auto            # traffic-only factor; auto: from `calibration` (or give a number)
+  calibration: peak_hops    # peak_hops: busiest hour's most loaded link under hop routing = target_peak_util
+                            #   (same rule for every topology; geant23 x0.01305, ba48 x0.1712)
+                            # authors: the authors' factors (geant23 x0.01, ba48 x1) - campaign v1
+  target_peak_util: 1.0
   max_flows: 0              # 0 = no cap (iperf3 generator only)
 
 dashboard:

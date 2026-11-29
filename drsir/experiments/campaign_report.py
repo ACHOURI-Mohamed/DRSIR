@@ -196,6 +196,16 @@ def _fmt_rel(rel: Dict[str, float]) -> str:
     return "%+.1f" % pct
 
 
+def _offered_range(rs) -> str:
+    vals = [r["offered_mbps"] for r in rs if r.get("offered_mbps") is not None]
+    return "%.1f à %.1f" % (min(vals), max(vals)) if vals else "?"
+
+
+def _n_pairs(topo: str) -> str:
+    n = {"geant23": 23, "ba48": 48, "debug8": 8}.get(topo)
+    return str(n * (n - 1)) if n else "?"
+
+
 def _summary(cdir, meta, rows, reactions, resources, label) -> str:
     prof = meta.get("profile", {})
     L = ["# Résultats de la campagne `%s` (backend : **%s**)" % (prof.get("name", "?"), label), ""]
@@ -210,18 +220,22 @@ def _summary(cdir, meta, rows, reactions, resources, label) -> str:
         rs = [r for r in rows if r["topology"] == topo]
         scale = rs[0].get("scale")
         L += ["## %s" % TOPO_NAME.get(topo, topo), "",
-              "Matrices : %s. Échelle `traffic.scale` = %s (capacités et trafic multipliés ensemble). Figure : `fig_%s.png`."
-              % (", ".join(sorted({r["tm"] for r in rs}, key=_hour)), scale, topo), "",
-              "| Algorithme | Stretch | Délai (ms) | Perte | Débit (Mbit/s) | Perte e2e | Délai e2e (ms) | t_lear (s) |",
-              "|---|---|---|---|---|---|---|---|"]
+              "Matrices : %s. Échelle `traffic.scale` = %s (capacités et trafic multipliés ensemble). "
+              "Trafic offert : %s Mbit/s. Figure : `fig_%s.png`."
+              % (", ".join(sorted({r["tm"] for r in rs}, key=_hour)), scale, _offered_range(rs), topo), "",
+              "Colonne « Routes changées » : nombre moyen de paires (sur %s) dont le chemin change à chaque cycle."
+              % _n_pairs(topo), "",
+              "| Algorithme | Stretch | Délai (ms) | Perte | Débit (Mbit/s) | Perte e2e | Délai e2e (ms) | t_lear (s) "
+              "| Routes changées |",
+              "|---|---|---|---|---|---|---|---|---|"]
         for algo in ALGOS:
             a = [r for r in rs if r["algorithm"] == algo]
             if not a:
                 continue
             m = lambda k: statistics.mean([r[k] for r in a if r.get(k) is not None] or [float("nan")])
-            L.append("| %s | %.3f | %.3f | %.4f | %.3f | %.4f | %.2f | %.3f |" % (
+            L.append("| %s | %.3f | %.3f | %.4f | %.3f | %.4f | %.2f | %.3f | %.0f |" % (
                 LABEL[algo], m("mean_stretch"), m("mean_delay_ms"), m("mean_loss"), m("mean_throughput_mbps"),
-                m("e2e_loss"), m("e2e_delay_ms"), m("t_lear")))
+                m("e2e_loss"), m("e2e_delay_ms"), m("t_lear"), m("n_changed_mean")))
         L += ["", "### Comparaison avec l'article : écart moyen « DRSIR plus bas que X de … % »", "",
               "Valeur positive = DRSIR plus bas (meilleur pour délai, perte et stretch ; l'article présente aussi un débit "
               "plus bas comme le signe de chemins moins chargés).", "",

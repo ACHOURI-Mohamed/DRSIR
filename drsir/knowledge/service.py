@@ -19,6 +19,10 @@ Pair = Tuple[int, int]
 StrategyResult = Tuple[Dict[Pair, List[int]], Dict[str, Any]]
 
 ALGORITHMS = ("drsir", "drsir_onehot", "rsir") + DIJKSTRA_VARIANTS
+# references for the DQN diagnostics (docs/results/investigation), not offered in the dashboard:
+#   diag_random_index  every pair takes a uniformly random candidate path, redrawn each cycle
+#   diag_fixed_index   every pair takes candidate path number diag.fixed_index (or its last one)
+DIAGNOSTICS = ("diag_random_index", "diag_fixed_index")
 
 
 def _links_from_doc(ps: Dict[str, Any]) -> Dict[Tuple[int, int], Dict[str, float]]:
@@ -61,6 +65,20 @@ class KnowledgeService:
                 cfg = dict(self.cfg, dqn=dict(self.cfg["dqn"], state_encoding="onehot",
                                               episodes=imp.get("episodes", 200)))
             return lambda ps, nd: RoutingModule(cfg, self._agents).run_algorithm1(ps)
+        if name in DIAGNOSTICS:
+            import random
+
+            def run_diag(ps: Dict[str, Any], nd: Dict[str, Any]) -> StrategyResult:
+                rnd = random.Random(int(self.cfg["seed"]) * 7919 + int(ps.get("cycle_id") or 0))
+                j = int(self.cfg.get("diag", {}).get("fixed_index", 0))
+                routes = {}
+                for key, entry in ps["pairs"].items():
+                    paths = entry["paths"]
+                    if paths:
+                        idx = rnd.randrange(len(paths)) if name == "diag_random_index" else min(j, len(paths) - 1)
+                        routes[split_pair(key)] = list(paths[idx])
+                return routes, {}
+            return run_diag
         if name == "rsir":
             from drsir.baselines.rsir import RSIRRouting
 

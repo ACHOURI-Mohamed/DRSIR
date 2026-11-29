@@ -1,0 +1,13 @@
+source: MININET:docs/results/investigation/snapshots/mininet_geant23_TM-11_drsir.json, 506 states, k=20
+references (excess cost over the per-pair optimum): random index 61.85, best fixed index 0 -> 35.59, index 0 -> 35.59
+v1_ours_scaled         excess 35.59 [35.59..35.59]  distinct 1.0  beats random 10/10  beats best fixed 0/10  Q std across states 8.46  Q range in state 66.6  t 0.76s  steps 1200 (train 800)
+    dominant index per run [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (share [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+authors                excess 42.01 [34.76..63.71]  distinct 1.6  beats random 9/10  beats best fixed 1/10  Q std across states 29.20  Q range in state 62.8  t 0.82s  steps 1200 (train 800)
+    dominant index per run [4, 0, 9, 0, 0, 0, 1, 2, 0, 0] (share [0.502, 1.0, 1.0, 0.953, 0.921, 1.0, 0.666, 0.549, 1.0, 1.0])
+authors_scaled_input   excess 43.69 [35.59..63.71]  distinct 1.1  beats random 9/10  beats best fixed 0/10  Q std across states 7.79  Q range in state 57.0  t 0.75s  steps 1200 (train 800)
+    dominant index per run [0, 1, 9, 0, 0, 0, 7, 1, 0, 5] (share [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.573, 1.0, 1.0, 1.0])
+authors_target_bug     excess 48.65 [35.57..63.71]  distinct 1.4  beats random 9/10  beats best fixed 1/10  Q std across states 23.34  Q range in state 59.3  t 0.78s  steps 1200 (train 800)
+    dominant index per run [3, 2, 9, 0, 0, 10, 7, 5, 1, 0] (share [1.0, 1.0, 1.0, 0.937, 0.897, 0.755, 1.0, 1.0, 0.927, 1.0])
+authors_onehot_200     excess 7.37 [5.71..8.82]  distinct 17.8  beats random 10/10  beats best fixed 10/10  Q std across states 47.12  Q range in state 118.2  t 4.54s  steps 6000 (train 5600)
+    dominant index per run [0, 0, 0, 0, 0, 1, 0, 1, 0, 1] (share [0.486, 0.281, 0.462, 0.561, 0.391, 0.259, 0.567, 0.458, 0.419, 0.237])
+cost table std across states (per action, averaged): 70.07

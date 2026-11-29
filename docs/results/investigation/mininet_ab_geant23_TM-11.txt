@@ -1,0 +1,42 @@
+[mininet] one-hot, attribution v1 (interval) ...
+stack stopped
+mininet geant23 up in 5.2 s
+stack started: {"controller": 1147649, "knowledge": 1151197}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-094728-mininet-geant23-drsir_onehot
+stack stopped
+   controller loss 0.0592 | e2e loss 0.0001 | e2e delay 2.48 ms | changed/cycle 404.6 | t_lear 4.31 s
+[mininet] one-hot, snapshot avant installation ...
+stack stopped
+mininet geant23 up in 5.2 s
+stack started: {"controller": 1160649, "knowledge": 1164175}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-094936-mininet-geant23-drsir_onehot
+stack stopped
+   controller loss 0.0054 | e2e loss 0.0006 | e2e delay 7.43 ms | changed/cycle 359.2 | t_lear 4.44 s
+[mininet] drsir auteurs, seed par cycle ...
+stack stopped
+mininet geant23 up in 5.3 s
+stack started: {"controller": 1177483, "knowledge": 1180969}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-095144-mininet-geant23-drsir
+stack stopped
+   controller loss 0.0120 | e2e loss 0.0216 | e2e delay 79.91 ms | changed/cycle 397.2 | t_lear 0.56 s
+[mininet] drsir auteurs, seed fixe ...
+stack stopped
+mininet geant23 up in 5.2 s
+stack started: {"controller": 1189735, "knowledge": 1193280}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-095348-mininet-geant23-drsir
+stack stopped
+   controller loss 0.0152 | e2e loss 0.0543 | e2e delay 99.49 ms | changed/cycle 429.6 | t_lear 0.60 s
+[mininet] drsir auteurs, warm start ...
+stack stopped
+mininet geant23 up in 5.2 s
+stack started: {"controller": 1202166, "knowledge": 1205714}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-095553-mininet-geant23-drsir
+stack stopped
+   controller loss 0.0216 | e2e loss 0.0652 | e2e delay 106.56 ms | changed/cycle 491.4 | t_lear 0.56 s
+[mininet] one-hot, warm start ...
+stack stopped
+mininet geant23 up in 5.4 s
+stack started: {"controller": 1214325, "knowledge": 1217957}
+run dir: /home/mahomet/Desktop/DRSIR/runs/20261129-095757-mininet-geant23-drsir_onehot
+stack stopped
+   controller loss 0.0046 | e2e loss 0.0007 | e2e delay 4.58 ms | changed/cycle 342.1 | t_lear 4.20 s

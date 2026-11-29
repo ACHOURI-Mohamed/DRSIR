@@ -1,0 +1,35 @@
+A. controller-view mean link loss of cycle c against routes changed at cycle c-1 (Mininet)
+  ba48: 378 cycles, loss = 0.0718 + 3.49e-05 x changed (r = 0.61); no-change cycles: 21, mean loss 0.0887
+  geant23: 378 cycles, loss = 0.0051 + 2.87e-05 x changed (r = 0.25); no-change cycles: 19, mean loss 0.0028
+
+   per algorithm (mean over hours): controller mean link loss | e2e loss (receivers) | routes changed
+  ba48     dijkstra_bw     0.1423 | 0.6028 | 2058.3
+  ba48     dijkstra_comp   0.1578 | 0.6948 | 2205.9
+  ba48     dijkstra_delay  0.1234 | 0.5718 | 1539.5
+  ba48     dijkstra_loss   0.1524 | 0.6776 | 2197.4
+  ba48     drsir           0.0973 | 0.4755 | 1428.8
+  ba48     drsir_onehot    0.0981 | 0.4297 | 1236.3
+  ba48     rsir            0.1668 | 0.6787 | 2220.2
+  geant23  dijkstra_bw     0.0042 | 0.0000 |  157.3
+  geant23  dijkstra_comp   0.0078 | 0.0000 |  453.4
+  geant23  dijkstra_delay  0.0033 | 0.0003 |  131.4
+  geant23  dijkstra_loss   0.0099 | 0.0207 |  369.0
+  geant23  drsir           0.0079 | 0.0045 |  320.5
+  geant23  drsir_onehot    0.0536 | 0.0001 |  362.9
+  geant23  rsir            0.0109 | 0.0000 |  476.2
+
+B. effect on the reward: per-pair optimal path with the measured loss term vs without it
+  ba48     dijkstra_bw     optimum changes for  181/2256 pairs (8 %); 2256 pairs see a loss spread (median 0.9428) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 81/184
+  ba48     dijkstra_comp   optimum changes for  461/2256 pairs (20 %); 2256 pairs see a loss spread (median 0.9315) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 84/184
+  ba48     dijkstra_delay  optimum changes for  711/2256 pairs (32 %); 2256 pairs see a loss spread (median 0.8748) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 105/184
+  ba48     dijkstra_loss   optimum changes for  455/2256 pairs (20 %); 2256 pairs see a loss spread (median 0.9452) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 71/184
+  ba48     drsir           optimum changes for  712/2256 pairs (32 %); 2256 pairs see a loss spread (median 0.8561) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 155/184
+  ba48     drsir_onehot    optimum changes for 1168/2256 pairs (52 %); 2256 pairs see a loss spread (median 0.6973) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 101/184
+  ba48     rsir            optimum changes for  164/2256 pairs (7 %); 2256 pairs see a loss spread (median 0.9714) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 75/184
+  geant23  dijkstra_bw     optimum changes for  135/506 pairs (27 %); 506 pairs see a loss spread (median 0.0395) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 13/74
+  geant23  dijkstra_comp   optimum changes for  140/506 pairs (28 %); 506 pairs see a loss spread (median 0.0956) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 14/74
+  geant23  dijkstra_delay  optimum changes for   50/506 pairs (10 %); 504 pairs see a loss spread (median 0.0315) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 8/74
+  geant23  dijkstra_loss   optimum changes for   83/506 pairs (16 %); 505 pairs see a loss spread (median 0.0730) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 12/74
+  geant23  drsir           optimum changes for   95/506 pairs (19 %); 506 pairs see a loss spread (median 0.0502) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 10/74
+  geant23  drsir_onehot    optimum changes for  224/506 pairs (44 %); 506 pairs see a loss spread (median 0.6042) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 18/74
+  geant23  rsir            optimum changes for  211/506 pairs (42 %); 506 pairs see a loss spread (median 0.1600) -> stretched to 0..100 by the per-pair Min-Max; links with loss>0: 27/74

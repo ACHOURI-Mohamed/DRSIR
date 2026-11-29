@@ -15,7 +15,8 @@ every touched switch between rounds. A packet that meets an already-updated swit
 always continues on a fully installed suffix. Stale rules (switches only on the old path) are
 deleted after the ingress switches have been updated. Only changed pairs are touched.
 
-t_inst = time from the first flow-mod to the last barrier reply (rules actually applied).
+t_inst = time from the start of install() to the last barrier reply (rules actually applied);
+it includes the pre-install read of the rule counters (t_snapshot, a few ms).
 Bootstrap: hop-count shortest paths on the discovered topology, installed once discovery is
 complete (or after a timeout), before any DRSIR decision.
 """
@@ -128,8 +129,21 @@ class DrsirInstaller(app_manager.RyuApp):
         over_down = 0
         monitor = app_manager.lookup_service_brick("DrsirMonitor")
         up_links = None
+        snapshot_ok = None
         if monitor is not None:
             up_links = {norm_link(a, c) for a, _b, c, _d in monitor.current_links()}
+            # read the rule counters of every switch about to change, so the bytes forwarded so far
+            # are credited to the OLD output ports (Monitoring Module, OfferedAccumulator)
+            touched_all = set()
+            for p in changed:
+                touched_all.update(routes[p][:-1])
+                touched_all.update((self.installed.get(p) or [])[:-1])
+            for p in self.installed:
+                if p not in routes:
+                    touched_all.update(self.installed[p][:-1])
+            if changed or touched_all:
+                snapshot_ok = monitor.snapshot_flows(sorted(touched_all))
+        t_snapshot = time.time() - t0
         rounds = max([len(routes[p]) - 1 for p in changed] or [0])
         for r in range(1, rounds + 1):                  # r-th switch counted from the egress side
             touched = set()
@@ -174,7 +188,8 @@ class DrsirInstaller(app_manager.RyuApp):
                 self.installed[p] = list(routes[p])
             else:
                 self.installed.pop(p, None)
-        return {"label": label, "t_inst": t_inst, "n_changed": len(changed), "rounds": rounds,
+        return {"label": label, "t_inst": t_inst, "t_snapshot": t_snapshot, "snapshot_ok": snapshot_ok,
+                "n_changed": len(changed), "rounds": rounds,
                 "stale_switches": len(stale), "paths_over_down_links": over_down,
                 "missing_switches": missing_dp, "t_done": time.time(), "backend": "mininet"}
 

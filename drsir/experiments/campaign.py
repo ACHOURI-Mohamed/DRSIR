@@ -128,7 +128,7 @@ class ResourceSampler(threading.Thread):
 # ----------------------------------------------------------------------------- unit runners
 def _cfg(unit: Dict[str, Any], backend: str, seed: int) -> Dict[str, Any]:
     return load_config(overrides=["backend=%s" % backend, "topology=%s" % unit["topology"],
-                                  "algorithm=%s" % unit["algorithm"], "seed=%d" % seed])
+                                  "algorithm=%s" % unit["algorithm"], "seed=%d" % seed] + list(unit.get("set", [])))
 
 
 def _aggregate(cycles: List[Dict[str, Any]]) -> Dict[str, float]:
@@ -197,7 +197,7 @@ def run_mininet(unit: Dict[str, Any], seed: int, failures: int, sample: bool) ->
     cycles_needed = unit["warmup"] + (unit["measure"] if unit["kind"] == "perf" else 0)
     args = argparse.Namespace(backend="mininet", topology=unit["topology"], algorithm=unit["algorithm"],
                               tm=unit["tm"], cycles=max(1, cycles_needed), failures=failures, post_cycles=0,
-                              run_dir=None, set=["seed=%d" % seed], keep=False)
+                              run_dir=None, set=["seed=%d" % seed] + list(unit.get("set", [])), keep=False)
     try:
         rep = closed_loop(args)
     finally:

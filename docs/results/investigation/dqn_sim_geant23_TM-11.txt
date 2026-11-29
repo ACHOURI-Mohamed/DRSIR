@@ -1,0 +1,13 @@
+source: SIMULÉ:geant23/TM-11 hop routing, 506 states, k=20
+references (excess cost over the per-pair optimum): random index 47.32, best fixed index 1 -> 25.79, index 0 -> 34.86
+v1_ours_scaled         excess 34.81 [25.79..50.52]  distinct 1.0  beats random 9/10  beats best fixed 0/10  Q std across states 8.55  Q range in state 59.0  t 0.77s  steps 1200 (train 800)
+    dominant index per run [2, 0, 6, 1, 0, 7, 2, 1, 0, 0] (share [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+authors                excess 37.73 [25.97..50.28]  distinct 2.2  beats random 8/10  beats best fixed 0/10  Q std across states 30.87  Q range in state 62.6  t 0.75s  steps 1200 (train 800)
+    dominant index per run [1, 5, 0, 7, 1, 4, 0, 7, 12, 1] (share [0.836, 1.0, 0.431, 0.662, 0.933, 1.0, 0.974, 0.895, 0.98, 0.99])
+authors_scaled_input   excess 29.88 [25.79..36.25]  distinct 1.0  beats random 10/10  beats best fixed 0/10  Q std across states 6.16  Q range in state 61.7  t 0.76s  steps 1200 (train 800)
+    dominant index per run [1, 1, 3, 3, 5, 1, 1, 1, 3, 1] (share [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+authors_target_bug     excess 34.98 [25.79..54.07]  distinct 1.7  beats random 9/10  beats best fixed 0/10  Q std across states 25.36  Q range in state 64.5  t 0.79s  steps 1200 (train 800)
+    dominant index per run [1, 5, 4, 1, 5, 4, 0, 2, 15, 1] (share [0.984, 1.0, 0.866, 1.0, 0.957, 1.0, 0.957, 0.958, 0.662, 0.984])
+authors_onehot_200     excess 6.64 [3.28..10.09]  distinct 15.6  beats random 10/10  beats best fixed 10/10  Q std across states 69.02  Q range in state 118.4  t 4.62s  steps 6000 (train 5600)
+    dominant index per run [0, 1, 1, 1, 1, 1, 6, 1, 1, 1] (share [0.261, 0.294, 0.358, 0.48, 0.453, 0.237, 0.336, 0.575, 0.296, 0.502])
+cost table std across states (per action, averaged): 93.87

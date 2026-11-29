@@ -46,6 +46,8 @@ class RoutingModule:
     def _seed(self, ps: Dict[str, Any]) -> int:
         if self.seed is not None:
             return int(self.seed)
+        if self.dqn.get("seed_mode", "per_cycle") == "fixed":   # same initial weights and draws every cycle
+            return int(self.cfg["seed"]) * 1_000_003
         return int(self.cfg["seed"]) * 1_000_003 + int(ps.get("cycle_id") or 0) * 7919 + int(ps.get("seq") or 0)
 
     def run_algorithm1(self, ps: Dict[str, Any]) -> Tuple[Dict[Pair, List[int]], Dict[str, Any]]:
@@ -63,6 +65,17 @@ class RoutingModule:
             online = self.cache["drsir_online"]
         agent = DQNAgent(env, self.dqn, rng, online=online)
 
+        # authors' Agent.step() stores (S_t, A_t, R_t, S_t+1) on the NEXT call, and
+        # handle_episode_start() clears it: the last transition of each episode is never stored
+        store_last = bool(self.dqn.get("store_last_transition", True))
+        # authors' update_target_network() assigns a list the model never reads: their Target NN keeps
+        # its random initial weights. Off by default (Algorithm 1 line 16); diagnostic only.
+        sync = bool(self.dqn.get("target_sync", True))
+        if not sync:   # authors: Target NN built independently, its own random Glorot weights forever
+            for m in agent.target.net:
+                if isinstance(m, torch.nn.Linear):
+                    torch.nn.init.xavier_uniform_(m.weight)
+                    torch.nn.init.zeros_(m.bias)
         t0 = time.perf_counter()
         training: List[Dict[str, Any]] = []
         for episode in range(n_episodes):                                   # line 2
@@ -72,11 +85,12 @@ class RoutingModule:
             while not done:                                                 # line 4
                 action, was_random = agent.select_action(state)             # lines 5-6
                 reward, nxt, done = env.step(state, action)                 # lines 7-8
-                agent.store((state, action, reward, nxt))                   # line 9
+                if store_last or not done:
+                    agent.store((state, action, reward, nxt))               # line 9
                 agent.steps += 1
                 if agent.steps > agent.rss:                                 # line 10
                     losses.append(agent.train_step())                       # lines 11-14
-                    if agent.steps % agent.tup == 0:                        # line 15
+                    if sync and agent.steps % agent.tup == 0:               # line 15
                         agent.sync_target()                                 # line 16
                 total += reward
                 explored += int(was_random)
@@ -96,7 +110,8 @@ class RoutingModule:
             "q": [None if not np.isfinite(x) else round(float(x), 4) for x in q[i]],
             "cost": [None if not env.valid[i, j] else round(float(env.rewards[i, j]), 4) for j in range(env.k)],
             "chosen": int(actions[i])} for i in range(env.n_states)}
-        info = {"episodes": n_episodes, "steps": agent.steps, "seed": seed, "warm_start": warm,
+        info = {"episodes": n_episodes, "steps": agent.steps, "train_steps": max(0, agent.steps - agent.rss),
+                "seed": seed, "warm_start": warm,
                 "t_train": t_train, "final_epsilon": agent.epsilon, "training": training,
                 "q_values": q_values, "n_states": env.n_states, "input_size": env.input_size}
         return routes, info

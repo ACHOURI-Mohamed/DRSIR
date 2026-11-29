@@ -1,0 +1,34 @@
+A. same snapshot (docs/results/investigation/snapshots/mininet_geant23_TM-11_drsir.json), Algorithm 1 run 6 times: share of pairs whose chosen path differs
+  drsir (auteurs)    cold, seed per run    93.1 % of pairs differ (min 2.2, max 100.0)
+  drsir (auteurs)    warm start            69.4 % of pairs differ (min 24.9, max 100.0)
+  drsir v1           cold, seed per run    60.0 % of pairs differ (min 0.0, max 100.0)
+  drsir v1           warm start            20.0 % of pairs differ (min 0.0, max 100.0)
+  drsir one-hot      cold, seed per run    69.7 % of pairs differ (min 50.0, max 86.4)
+  drsir one-hot      warm start            51.2 % of pairs differ (min 44.3, max 57.5)
+  fixed seed on an identical snapshot: 0 %% by construction (tests/test_investigation.py::test_fixed_seed_mode_gives_identical_runs_on_the_same_snapshot)
+
+B. SIMULÉ closed loop geant23 TM-11: routes changed per cycle (measured cycles)
+strategy                          changed      max  e2e_loss e2e_dl_ms  stretch
+drsir / per_cycle (défaut)          473.4      506    0.0295    191.12    1.661
+drsir / seed fixe                   373.9      506    0.0830    352.36    1.869
+drsir / warm start                  486.1      506    0.0338    212.13    1.975
+drsir_onehot / per_cycle (défaut)    441.9      503    0.0074     84.57    1.730
+drsir_onehot / seed fixe            428.7      486    0.0046     57.73    1.701
+drsir_onehot / warm start           409.9      443    0.0009     19.66    2.216
+rsir                                466.2      480    0.0011     32.67    1.852
+dijkstra_bw                         175.9      181    0.0002     13.13    1.070
+dijkstra_delay                      465.4      486    0.1033    190.95    1.711
+dijkstra_hops                         0.0        0    0.0001      7.67    1.000
+
+B. SIMULÉ closed loop ba48 TM-11: routes changed per cycle (measured cycles)
+strategy                          changed      max  e2e_loss e2e_dl_ms  stretch
+drsir / per_cycle (défaut)         2110.7     2256    0.0515    252.56    1.570
+drsir / seed fixe                  1934.3     2256    0.0551    308.48    1.603
+drsir / warm start                 2003.3     2256    0.0296    193.40    1.584
+drsir_onehot / per_cycle (défaut)   2118.0     2216    0.0227    123.98    1.643
+drsir_onehot / seed fixe           2007.1     2216    0.0576    229.93    1.741
+drsir_onehot / warm start           878.4      967    0.0000      1.86    1.295
+rsir                               2222.1     2237    0.1401    747.10    1.552
+dijkstra_bw                        1432.1     1537    0.0154    137.98    1.076
+dijkstra_delay                     2247.9     2251    0.5269   1530.41    2.004
+dijkstra_hops                         0.0        0    0.0009     33.38    1.000

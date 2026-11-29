@@ -1,0 +1,249 @@
+{
+ "label": "MININET",
+ "topology": "geant23",
+ "tm": "TM-11",
+ "rows": [
+  {
+   "mean_delay_ms": 0.16381470738230525,
+   "mean_loss": 0.05924911799115568,
+   "mean_throughput_mbps": 5.813862684068599,
+   "mean_stretch": 1.4499917654808958,
+   "t_lear": 4.314104796751053,
+   "t_inst": 0.25384819507598877,
+   "t_proc": null,
+   "n_changed_mean": 404.625,
+   "e2e_loss": 0.00010562771957811634,
+   "e2e_delay_ms": 2.483910144055159,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "one-hot, attribution v1 (interval)",
+   "algorithm": "drsir_onehot",
+   "set": [
+    "monitoring.offered_attribution=interval"
+   ],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-094728-mininet-geant23-drsir_onehot",
+   "n_changed_per_cycle": [
+    427,
+    326,
+    394,
+    404,
+    413,
+    436,
+    433,
+    404
+   ],
+   "loss_per_cycle": [
+    0.0765717620048862,
+    0.030310547918967968,
+    0.07548842492361738,
+    0.04763827976813595,
+    0.05692913356227334,
+    0.055900152430243176,
+    0.07002898405248358,
+    0.06112565926863785
+   ]
+  },
+  {
+   "mean_delay_ms": 6.755674408899772,
+   "mean_loss": 0.005443570101773787,
+   "mean_throughput_mbps": 5.97438501236569,
+   "mean_stretch": 1.495611001317523,
+   "t_lear": 4.436342556376985,
+   "t_inst": 0.3536239564418793,
+   "t_proc": null,
+   "n_changed_mean": 359.25,
+   "e2e_loss": 0.0005990713063481756,
+   "e2e_delay_ms": 7.426710748355022,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "one-hot, snapshot avant installation",
+   "algorithm": "drsir_onehot",
+   "set": [],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-094936-mininet-geant23-drsir_onehot",
+   "n_changed_per_cycle": [
+    291,
+    428,
+    348,
+    349,
+    358,
+    435,
+    387,
+    278
+   ],
+   "loss_per_cycle": [
+    0.0076372646179037156,
+    0.00165376816152002,
+    0.0,
+    0.014859912989471565,
+    0.010555638784881914,
+    0.0007065765668027949,
+    0.0016179885805458808,
+    0.0065174111130644075
+   ]
+  },
+  {
+   "mean_delay_ms": 135.20921243203654,
+   "mean_loss": 0.011983655031492775,
+   "mean_throughput_mbps": 6.221190092685844,
+   "mean_stretch": 1.8392951251646903,
+   "t_lear": 0.5626132662509917,
+   "t_inst": 0.3810746669769287,
+   "t_proc": null,
+   "n_changed_mean": 397.25,
+   "e2e_loss": 0.021556882904514074,
+   "e2e_delay_ms": 79.90705591555012,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "drsir auteurs, seed par cycle",
+   "algorithm": "drsir",
+   "set": [],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095144-mininet-geant23-drsir",
+   "n_changed_per_cycle": [
+    29,
+    113,
+    506,
+    506,
+    506,
+    506,
+    506,
+    506
+   ],
+   "loss_per_cycle": [
+    0.002574275422134723,
+    0.016370290716598502,
+    0.012955325075156805,
+    0.01833280661853507,
+    0.009534137486148977,
+    0.021196196428596364,
+    0.0,
+    0.014906208504771761
+   ]
+  },
+  {
+   "mean_delay_ms": 174.09927679880246,
+   "mean_loss": 0.015168031321518146,
+   "mean_throughput_mbps": 7.144896211685646,
+   "mean_stretch": 2.0041625494071145,
+   "t_lear": 0.6021442946257594,
+   "t_inst": 0.46426576375961304,
+   "t_proc": null,
+   "n_changed_mean": 429.625,
+   "e2e_loss": 0.05433836942361869,
+   "e2e_delay_ms": 99.49373303533595,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "drsir auteurs, seed fixe",
+   "algorithm": "drsir",
+   "set": [
+    "dqn.seed_mode=fixed"
+   ],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095348-mininet-geant23-drsir",
+   "n_changed_per_cycle": [
+    486,
+    292,
+    435,
+    476,
+    476,
+    506,
+    506,
+    260
+   ],
+   "loss_per_cycle": [
+    0.01150973336216922,
+    0.006784690440173507,
+    0.014298770250590136,
+    0.00639878193849779,
+    0.004588201436104474,
+    0.03355602431530093,
+    0.020419015456941997,
+    0.023789033372367117
+   ]
+  },
+  {
+   "mean_delay_ms": 213.51487149257918,
+   "mean_loss": 0.02164846108355467,
+   "mean_throughput_mbps": 7.7534950874425705,
+   "mean_stretch": 2.2238471673254283,
+   "t_lear": 0.5631673677489744,
+   "t_inst": 0.5287639200687408,
+   "t_proc": null,
+   "n_changed_mean": 491.375,
+   "e2e_loss": 0.06519401529064417,
+   "e2e_delay_ms": 106.55665892331022,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "drsir auteurs, warm start",
+   "algorithm": "drsir",
+   "set": [
+    "dqn.warm_start=true"
+   ],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095553-mininet-geant23-drsir",
+   "n_changed_per_cycle": [
+    506,
+    439,
+    467,
+    495,
+    506,
+    506,
+    506,
+    506
+   ],
+   "loss_per_cycle": [
+    0.020611829888929702,
+    0.03566661836689059,
+    0.00885768864806758,
+    0.027002142617658032,
+    0.0230146201778712,
+    0.0328826476139547,
+    0.020769156789154163,
+    0.004382984565911395
+   ]
+  },
+  {
+   "mean_delay_ms": 6.162654709171605,
+   "mean_loss": 0.004553160488281117,
+   "mean_throughput_mbps": 8.084998011883457,
+   "mean_stretch": 2.0462409420289855,
+   "t_lear": 4.200120466251974,
+   "t_inst": 0.38494357466697693,
+   "t_proc": null,
+   "n_changed_mean": 342.125,
+   "e2e_loss": 0.0007356732297474355,
+   "e2e_delay_ms": 4.584126737013319,
+   "offered_mbps": 126.89887404066023,
+   "cycles": 8,
+   "scale": 1.0,
+   "label": "one-hot, warm start",
+   "algorithm": "drsir_onehot",
+   "set": [
+    "dqn.warm_start=true"
+   ],
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095757-mininet-geant23-drsir_onehot",
+   "n_changed_per_cycle": [
+    317,
+    330,
+    359,
+    303,
+    349,
+    365,
+    356,
+    358
+   ],
+   "loss_per_cycle": [
+    0.006875545822139208,
+    0.002679601656334933,
+    0.0014330635893211657,
+    0.006152555405920093,
+    0.0023394817463870516,
+    0.0025340946025907388,
+    0.012200131312360838,
+    0.002210809771194903
+   ]
+  }
+ ]
+}

@@ -157,7 +157,9 @@ def test_state_encodings():
         x = env.encode(np.array([0, 5]))
         assert x.shape == (2, size) and env.input_size == size
     env = Environment(small_ps(), cfg_with(), np.random.default_rng(0))
-    assert env.encode(np.array([0, 5])).ravel().tolist() == [0.0, 1.0]      # index scaled to [0,1]
+    assert env.encode(np.array([0, 5])).ravel().tolist() == [0.0, 5.0]      # default: raw index (authors)
+    env = Environment(small_ps(), cfg_with(dqn__state_encoding="scalar"), np.random.default_rng(0))
+    assert env.encode(np.array([0, 5])).ravel().tolist() == [0.0, 1.0]      # campaign v1: scaled to [0,1]
 
 
 def test_episode_has_m_steps_and_zigzag_successor():

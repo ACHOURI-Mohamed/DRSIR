@@ -1,0 +1,13 @@
+topo     algo   change   n   t_chad   t_proc   t_lear   t_inst    total      e2e  changed
+ba48     drsir  down     5    0.033    2.125    0.998    0.892    4.087    4.198     1387
+ba48     drsir  up       5    0.049    2.104    1.024    0.879    4.096    4.188     1389
+ba48     rsir   down     5    0.033    1.988    0.803    0.705    3.594    3.709      830
+ba48     rsir   up       5    0.051    2.038    0.806    0.652    3.622    3.732      655
+geant23  drsir  down     5    0.019    0.477    0.555    0.166    1.264    1.317      233
+geant23  drsir  up       5    0.030    0.430    0.537    0.178    1.236    1.278      315
+geant23  rsir   down     5    0.019    0.425    0.222    0.201    0.941    0.995      241
+geant23  rsir   up       5    0.029    0.441    0.224    0.165    0.913    0.962      199
+ba48 drsir: detection {'port_status': 5, 'lldp (both directions)': 5} (poll period 1.0 s); last run: 50 episodes, 1500 steps, 1100 training steps
+ba48 rsir: detection {'port_status': 5, 'lldp (both directions)': 5} (poll period 1.0 s); last run: 2500 episodes, None steps, None training steps
+geant23 drsir: detection {'port_status': 5, 'lldp (both directions)': 5} (poll period 1.0 s); last run: 40 episodes, 1200 steps, 800 training steps
+geant23 rsir: detection {'port_status': 5, 'lldp (both directions)': 5} (poll period 1.0 s); last run: 800 episodes, None steps, None training steps
