@@ -13,12 +13,14 @@ from typing import Any, Dict, List, Optional
 
 from drsir.repositories.store import read_json
 
-ALGOS = ["drsir", "drsir_onehot", "rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp"]
+ALGOS = ["drsir", "drsir_onehot", "rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp",
+         "drsir_onehot_warm"]
 LABEL = {"drsir": "DRSIR", "drsir_onehot": "DRSIR one-hot*", "rsir": "RSIR", "dijkstra_delay": "Dijkstra_delay",
-         "dijkstra_loss": "Dijkstra_loss", "dijkstra_bw": "Dijkstra_bw", "dijkstra_comp": "Dijkstra_comp"}
-PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6"]  # validated, light
-MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
-STYLES = ["-", "--", "-", "-.", ":", "-.", ":"]
+         "dijkstra_loss": "Dijkstra_loss", "dijkstra_bw": "Dijkstra_bw", "dijkstra_comp": "Dijkstra_comp",
+         "drsir_onehot_warm": "DRSIR one-hot + chaud*"}
+PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]  # validated, light
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+STYLES = ["-", "--", "-", "-.", ":", "-.", ":", "--"]
 METRICS = [("mean_stretch", "Stretch moyen", ""), ("mean_delay_ms", "Délai moyen des liens", "ms"),
            ("mean_loss", "Taux de perte moyen", ""), ("mean_throughput_mbps", "Débit moyen des liens", "Mbit/s")]
 TOPO_NAME = {"geant23": "GÉANT 23 nœuds (Fig. 4)", "ba48": "Barabási-Albert 48 nœuds (Fig. 5)"}
@@ -45,6 +47,11 @@ def _units(cdir: str) -> List[Dict[str, Any]]:
     return [read_json(f) for f in sorted(glob.glob(os.path.join(cdir, "units", "*.json")))]
 
 
+def _algo(u: Dict[str, Any]) -> str:
+    """Report key of a unit: its variant name when it has one, else its algorithm."""
+    return u["unit"].get("variant") or u["unit"]["algorithm"]
+
+
 def _hour(tm: str) -> int:
     return int(tm.split("-")[1])
 
@@ -62,13 +69,17 @@ def build_report(cdir: str) -> str:
     rows = []
     for u in perf:
         r = dict(u["row"])
-        r.update({k: u["unit"][k] for k in ("topology", "tm", "algorithm")})
+        r.update({k: u["unit"][k] for k in ("topology", "tm")})
+        r["algorithm"] = _algo(u)
         r["hour"] = _hour(u["unit"]["tm"])
         r["backend"] = u["backend"]
         rows.append(r)
     cols = ["backend", "topology", "tm", "hour", "algorithm", "cycles", "scale", "offered_mbps", "mean_stretch",
             "mean_delay_ms", "mean_loss", "mean_throughput_mbps", "e2e_loss", "e2e_delay_ms", "t_proc", "t_lear",
-            "t_inst", "n_changed_mean"]
+            "t_inst", "n_changed_mean",
+            "traffic_s", "offered_spec_mbps", "sent_mbps", "sent_mbps_est", "delivered_mbps", "flows", "flows_received", "flows_zero",
+            "flows_below_one_packet", "flows_zero_est", "pkts_attempted", "pkts_attempted_est", "pkts_received",
+            "enobufs", "e2e_loss_sent", "e2e_loss_est", "e2e_delay_flow_ms", "sender_counters"]
     with open(os.path.join(cdir, "results.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -82,16 +93,16 @@ def build_report(cdir: str) -> str:
             for direction in ("down", "up"):
                 r = item.get(direction)
                 if r:
-                    reactions.append({"topology": u["unit"]["topology"], "algorithm": u["unit"]["algorithm"],
+                    reactions.append({"topology": u["unit"]["topology"], "algorithm": _algo(u),
                                       "direction": direction, "link": "%s-%s" % tuple(item["link"]),
-                                      **{k: r.get(k) for k in ("t_chad", "t_proc", "t_lear", "t_inst", "total",
-                                                               "t_end_to_end", "n_changed")}})
+                                      **{k: r.get(k) for k in ("t_chad", "t_proc", "t_lear", "t_inst", "t_snap",
+                                                               "snapshot_ok", "total", "t_end_to_end", "n_changed")}})
     with open(os.path.join(cdir, "reactions.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=["topology", "algorithm", "direction", "link", "t_chad", "t_proc", "t_lear",
-                                           "t_inst", "total", "t_end_to_end", "n_changed"])
+                                           "t_inst", "t_snap", "snapshot_ok", "total", "t_end_to_end", "n_changed"])
         w.writeheader()
         w.writerows(reactions)
-    resources = [{"topology": u["unit"]["topology"], "tm": u["unit"]["tm"], "algorithm": u["unit"]["algorithm"],
+    resources = [{"topology": u["unit"]["topology"], "tm": u["unit"]["tm"], "algorithm": _algo(u),
                   **u["resources"]} for u in perf if u.get("resources")]
     if resources:
         with open(os.path.join(cdir, "resources.csv"), "w", newline="") as fh:
@@ -142,10 +153,15 @@ def _figures(cdir, rows, reactions, resources, label) -> None:
         groups = sorted({(r["topology"], r["algorithm"]) for r in downs})
         if groups:
             fig, ax = plt.subplots(figsize=(9, 4.5))
-            comps = [("t_chad", "détection"), ("t_proc", "k chemins"), ("t_lear", "apprentissage"), ("t_inst", "installation")]
+            comps = [("t_chad", "détection"), ("t_proc", "k chemins"), ("t_lear", "apprentissage"),
+                     ("t_snap", "lecture des compteurs (snapshot)"), ("t_inst_rules", "installation des règles")]
+            for r in downs:
+                r["t_inst_rules"] = (r["t_inst"] or 0) - (r.get("t_snap") or 0)
+            if not any(r.get("t_snap") is not None for r in downs):
+                comps = comps[:3] + [("t_inst", "installation")]
             bottom = [0.0] * len(groups)
             for j, (k, name) in enumerate(comps):
-                vals = [statistics.mean([r[k] or 0 for r in downs if (r["topology"], r["algorithm"]) == g]) for g in groups]
+                vals = [statistics.mean([r.get(k) or 0 for r in downs if (r["topology"], r["algorithm"]) == g]) for g in groups]
                 ax.bar(range(len(groups)), vals, bottom=bottom, color=PALETTE[j], label=name, width=0.55,
                        edgecolor="#fcfcfb", linewidth=2)
                 bottom = [b + v for b, v in zip(bottom, vals)]
@@ -206,6 +222,45 @@ def _n_pairs(topo: str) -> str:
     return str(n * (n - 1)) if n else "?"
 
 
+_E2E_NOTE = {
+    False: "Fenêtre : toute la durée du trafic (préchauffage compris). Offert = somme des débits de la matrice ; "
+           "émis = ce que les émetteurs udpgen ont réellement produit (démarrage 0,5 s après les récepteurs, léger "
+           "retard de l'émetteur quand la machine est chargée) ; reçu = paquets reçus × 1470 octets / durée. Paquets émis = paquets dus par le seau à "
+           "jetons de l'émetteur (compteurs `sent_h*.json`) ; un flux qui ne reçoit rien compte pour 100 % de perte. "
+           "Les unités sans compteurs d'émission (campagne v2, avant leur ajout) ont des valeurs **estimées**, "
+           "marquées ≈ : max_seq + 1 pour un flux reçu, débit × durée pour un flux sans réception. "
+           "« Perte e2e (séquences, v2) » est l'ancienne colonne (trous de séquence entre le premier et le dernier "
+           "paquet reçu ; un flux sans réception y est absent). Flux sans réception : flux ayant émis au moins un "
+           "paquet sans en recevoir aucun (les flux dont le débit ne remplit jamais un paquet de 1470 octets ne "
+           "sont pas comptés).",
+    True: "Modèle fluide : offert et reçu par flux à chaque cycle mesuré ; un flux sans débit livré compte pour "
+          "100 % de perte. Pas de paquets : les colonnes de paquets sont vides. « Flux sans réception » : "
+          "moyenne par cycle.",
+}
+
+
+def _mean_of(a):
+    return lambda k: statistics.mean([r[k] for r in a if r.get(k) is not None] or [float("nan")])
+
+
+def _e2e_line(name: str, a: List[Dict[str, Any]]) -> str:
+    m = _mean_of(a)
+    exact = all(r.get("sender_counters") for r in a)
+    approx = "" if exact else "≈ "
+    tot = lambda k: sum(r.get(k) or 0 for r in a)
+    if a[0].get("backend") == "sim":
+        pk_sent = pk_recv = "—"
+        zero = "%.1f" % m("flows_zero")
+    else:
+        pk_sent = approx + "{:,}".format(tot("pkts_attempted" if exact else "pkts_attempted_est")).replace(",", " ")
+        pk_recv = "{:,}".format(tot("pkts_received")).replace(",", " ")
+        zero = approx + "%d" % tot("flows_zero" if exact else "flows_zero_est")
+    loss = m("e2e_loss_sent" if exact else "e2e_loss_est")
+    return "| %s | %.1f | %s%.1f | %.1f | %s | %s | %s | %s%.4f | %.4f | %.2f | %.2f |" % (
+        name, m("offered_spec_mbps"), approx, m("sent_mbps" if exact else "sent_mbps_est"), m("delivered_mbps"), pk_sent, pk_recv, zero, approx, loss, m("e2e_loss"),
+        m("e2e_delay_ms"), m("e2e_delay_flow_ms"))
+
+
 def _summary(cdir, meta, rows, reactions, resources, label) -> str:
     prof = meta.get("profile", {})
     L = ["# Résultats de la campagne `%s` (backend : **%s**)" % (prof.get("name", "?"), label), ""]
@@ -225,24 +280,39 @@ def _summary(cdir, meta, rows, reactions, resources, label) -> str:
               % (", ".join(sorted({r["tm"] for r in rs}, key=_hour)), scale, _offered_range(rs), topo), "",
               "Colonne « Routes changées » : nombre moyen de paires (sur %s) dont le chemin change à chaque cycle."
               % _n_pairs(topo), "",
-              "| Algorithme | Stretch | Délai (ms) | Perte | Débit (Mbit/s) | Perte e2e | Délai e2e (ms) | t_lear (s) "
-              "| Routes changées |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              "### Les quatre métriques de l'article (vue du contrôleur)", "",
+              "Moyennes sur les liens orientés et sur les cycles mesurés, comme dans l'article : stretch = nombre de "
+              "sauts du chemin choisi / nombre de sauts du plus court chemin (Dijkstra en sauts), moyenne sur les "
+              "paires ; délai = délai moyen **des liens** (LLDP et écho, file d'attente comprise) ; perte = perte "
+              "moyenne des liens ; débit = débit moyen **des liens** (octets transmis par port).", "",
+              "| Algorithme | Stretch | Délai moyen des liens (ms) | Perte moyenne des liens | Débit moyen des liens "
+              "(Mbit/s) | t_lear (s) | Routes changées |",
+              "|---|---|---|---|---|---|---|"]
         for algo in ALGOS:
             a = [r for r in rs if r["algorithm"] == algo]
             if not a:
                 continue
-            m = lambda k: statistics.mean([r[k] for r in a if r.get(k) is not None] or [float("nan")])
-            L.append("| %s | %.3f | %.3f | %.4f | %.3f | %.4f | %.2f | %.3f | %.0f |" % (
+            m = _mean_of(a)
+            L.append("| %s | %.3f | %.3f | %.4f | %.3f | %.3f | %.0f |" % (
                 LABEL[algo], m("mean_stretch"), m("mean_delay_ms"), m("mean_loss"), m("mean_throughput_mbps"),
-                m("e2e_loss"), m("e2e_delay_ms"), m("t_lear"), m("n_changed_mean")))
+                m("t_lear"), m("n_changed_mean")))
+        L += ["", "### Bout en bout (récepteurs)", "", _E2E_NOTE[label.startswith("SIM")], "",
+              "| Algorithme | Offert (Mbit/s) | Émis (Mbit/s) | Reçu (Mbit/s) | Paquets émis | Paquets reçus | Flux sans réception "
+              "| Perte e2e (émis) | Perte e2e (séquences, v2) | Délai e2e par paquet (ms) | Délai e2e moyen des flux (ms) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for algo in ALGOS:
+            a = [r for r in rs if r["algorithm"] == algo]
+            if not a:
+                continue
+            L.append(_e2e_line(LABEL[algo], a))
         L += ["", "### Comparaison avec l'article : écart moyen « DRSIR plus bas que X de … % »", "",
               "Valeur positive = DRSIR plus bas (meilleur pour délai, perte et stretch ; l'article présente aussi un débit "
               "plus bas comme le signe de chemins moins chargés).", "",
               "| Métrique | Comparé à | Nous (%) | Article (%) |", "|---|---|---|---|"]
         paper = PAPER.get(topo, {})
         for key, title, _u in METRICS:
-            others = ["rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp", "drsir_onehot"]
+            others = ["rsir", "dijkstra_delay", "dijkstra_loss", "dijkstra_bw", "dijkstra_comp", "drsir_onehot",
+                      "drsir_onehot_warm"]
             for o in others:
                 rel = _rel(rows, topo, key, o)
                 if rel is None:
@@ -262,17 +332,28 @@ def _summary(cdir, meta, rows, reactions, resources, label) -> str:
         L += ["## Réaction à un changement de topologie (section V-E-4)", "",
               "Moyennes sur les pannes (sens « panne »). Figure : `fig_reaction.png`.%s" % (
                   " Temps **modélisés** sur le simulateur (t_chad fixé à 1 s)." if label.startswith("SIM") else ""), "",
-              "| Topologie | Algorithme | n | t_chad | t_proc | t_lear | t_inst | Total | Bout en bout | Article (t_chad + t_lear + t_inst = total) |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              "t_proc = calcul des k chemins (Processing Module). t_inst = installation complète, **lecture des "
+              "compteurs (t_snap) comprise** ; t_inst − t_snap = envoi des règles et barrières. Total = t_chad + "
+              "t_proc + t_lear + t_inst + délai de lecture du document de routes (quelques ms). Délais d'attente du "
+              "snapshot : nombre de réactions où au moins un commutateur n'a pas répondu en 0,5 s.", "",
+              "| Topologie | Algorithme | n | t_chad | t_proc (k chemins) | t_lear | t_snap | t_inst − t_snap | t_inst "
+              "| Total | Bout en bout | Snapshot hors délai | Article (t_chad + t_lear + t_inst = total) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for topo, algo in sorted({(r["topology"], r["algorithm"]) for r in reactions}):
             ds = [r for r in reactions if r["topology"] == topo and r["algorithm"] == algo and r["direction"] == "down"]
             if not ds:
                 continue
-            m = lambda k: statistics.mean([x[k] for x in ds if x.get(k) is not None] or [float("nan")])
+            m = _mean_of(ds)
+            has_snap = any(x.get("t_snap") is not None for x in ds)
             p = PAPER_REACTION.get(topo, {}).get(algo)
-            L.append("| %s | %s | %d | %.3f | %.3f | %.3f | %.3f | %.3f | %s | %s |" % (
-                topo, LABEL[algo], len(ds), m("t_chad"), m("t_proc"), m("t_lear"), m("t_inst"), m("total"),
+            f3 = lambda v: "—" if v != v else "%.3f" % v
+            L.append("| %s | %s | %d | %.3f | %.3f | %.3f | %s | %s | %.3f | %.3f | %s | %s | %s |" % (
+                topo, LABEL[algo], len(ds), m("t_chad"), m("t_proc"), m("t_lear"),
+                f3(m("t_snap")) if has_snap else "non mesuré",
+                f3(statistics.mean([x["t_inst"] - x["t_snap"] for x in ds if x.get("t_snap") is not None]))
+                if has_snap else "—", m("t_inst"), m("total"),
                 "%.3f" % m("t_end_to_end") if any(x.get("t_end_to_end") for x in ds) else "—",
+                "%d / %d" % (sum(1 for x in ds if x.get("snapshot_ok") is False), len(ds)) if has_snap else "—",
                 "%.1f + %.1f + %.1f = %.1f s" % p if p else "—"))
         L.append("")
     if resources:

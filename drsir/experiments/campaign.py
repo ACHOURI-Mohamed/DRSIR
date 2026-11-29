@@ -3,6 +3,8 @@
     uv run python -m drsir.experiments.campaign run --profile quick --backend sim
     uv run python -m drsir.experiments.campaign run --profile standard --backend mininet --yes
     uv run python -m drsir.experiments.campaign report runs/campaign-standard-mininet
+    uv run python -m drsir.experiments.campaign rescore runs/campaign-standard-mininet-v2
+    ... run ... --only drsir_onehot_warm      (only the units of these variants / kinds)
 
 Resumable: every finished unit is saved in <campaign>/units/<id>.json and skipped on re-run.
 Seeded: every unit uses profile.seed. The full resolved configuration of every unit is saved
@@ -35,7 +37,10 @@ PEAK_TM = {"geant23": "TM-11", "ba48": "TM-10"}
 STARTUP_S = {"mininet": {"geant23": 20.0, "ba48": 30.0, "debug8": 10.0}}
 ALGO_LABEL = {"drsir": "DRSIR", "drsir_onehot": "DRSIR one-hot (amélioration)", "rsir": "RSIR",
               "dijkstra_delay": "Dijkstra_delay", "dijkstra_loss": "Dijkstra_loss", "dijkstra_bw": "Dijkstra_bw",
-              "dijkstra_comp": "Dijkstra_comp", "dijkstra_hops": "Dijkstra_hops"}
+              "dijkstra_comp": "Dijkstra_comp", "dijkstra_hops": "Dijkstra_hops",
+              "drsir_onehot_warm": "DRSIR one-hot + démarrage à chaud (amélioration)"}
+# Profile entries that are an algorithm plus configuration overrides (unit "variant").
+VARIANTS = {"drsir_onehot_warm": {"algorithm": "drsir_onehot", "set": ["dqn.warm_start=true"]}}
 
 
 def load_profile(name: str) -> Dict[str, Any]:
@@ -52,8 +57,12 @@ def plan(profile: Dict[str, Any]) -> List[Dict[str, Any]]:
         meas = int(tcfg.get("measure_cycles", profile["measure_cycles"]))
         for tm in tms:
             for algo in profile["algorithms"]:
-                units.append({"id": "perf-%s-%s-%s" % (topo, tm, algo), "kind": "perf", "topology": topo, "tm": tm,
-                              "algorithm": algo, "warmup": int(profile["warmup_cycles"]), "measure": meas})
+                var = VARIANTS.get(algo, {})
+                u = {"id": "perf-%s-%s-%s" % (topo, tm, algo), "kind": "perf", "topology": topo, "tm": tm,
+                     "algorithm": var.get("algorithm", algo), "warmup": int(profile["warmup_cycles"]), "measure": meas}
+                if var:
+                    u.update({"variant": algo, "set": list(var["set"])})
+                units.append(u)
         f = profile.get("failures")
         if f and f.get("count"):
             for algo in f["algorithms"]:
@@ -156,6 +165,7 @@ def run_perf_sim(unit: Dict[str, Any], seed: int) -> Dict[str, Any]:
         cp.bootstrap()
         demands = build_demands(cfg, topo, unit["tm"])
         cycles, off, dlv, dly = [], 0.0, 0.0, 0.0
+        n_zero, flow_delays, n_flows = 0, [], 0
         for i in range(unit["warmup"] + unit["measure"]):
             nd = cp.monitor_cycle(demands)
             s = ks.handle(nd)
@@ -166,26 +176,106 @@ def run_perf_sim(unit: Dict[str, Any], seed: int) -> Dict[str, Any]:
                 for f in cp.net.last_flow.values():
                     off += f["offered_mbps"]
                     dlv += f["delivered_mbps"]
+                    if f["offered_mbps"] > 0:
+                        n_flows += 1
+                        if f["delivered_mbps"] <= 0:
+                            n_zero += 1          # counted in `off`, nothing in `dlv`: 100 % loss
                     if f["delivered_mbps"] > 0:
                         dly += f["delivered_mbps"] * f["delay_ms"]
+                        flow_delays.append(f["delay_ms"])
     row = _aggregate(cycles)
+    nc = max(len(cycles), 1)
     row.update({"e2e_loss": 1 - dlv / off if off else None, "e2e_delay_ms": dly / dlv if dlv else None,
+                "e2e_loss_sent": 1 - dlv / off if off else None,
+                "e2e_delay_flow_ms": statistics.mean(flow_delays) if flow_delays else None,
+                "offered_spec_mbps": off / nc, "delivered_mbps": dlv / nc, "sent_mbps": off / nc,
+                "flows": n_flows // nc, "flows_zero": n_zero / nc, "sender_counters": True,
                 "offered_mbps": sum(demands.values()), "cycles": len(cycles), "scale": cfg["traffic"]["scale"]})
     return {"row": row, "cycles": cycles, "config": cfg}
 
 
-def _receiver_truth(run_dir: str) -> Dict[str, Optional[float]]:
-    import glob
+def _host_of(path: str, prefix: str) -> int:
+    return int(os.path.basename(path)[len(prefix):-len(".json")])
 
+
+def traffic_truth(run_dir: str) -> Dict[str, Any]:
+    """End-to-end ground truth of a Mininet run from the udpgen files in <run>/traffic.
+
+    Window: the whole traffic duration (start of the matrix to traffic_stop), warm-up included.
+    Per flow (src -> dst with rate > 0 in spec_h<src>.json):
+      received    packets counted by recv_h<dst>.json for that source
+      attempted   packets due by the sender's token bucket (sent_h<src>.json, since the sender
+                  counters were added); for older runs it is estimated: max_seq + 1 when the flow
+                  received something (sequence numbers start at 0), else rate x duration / size
+    A flow with attempted > 0 and nothing received is 100 % loss in `e2e_loss_sent` / `_est`.
+    `e2e_loss` keeps the v1/v2 definition (sequence gaps between the first and the last packet
+    received, flows that received nothing are absent) so older tables stay comparable.
+    Delay: `e2e_delay_ms` averages over packets, `e2e_delay_flow_ms` over flows (each flow's mean).
+    """
+    import glob
+    import math
+
+    tdir = os.path.join(run_dir, "traffic")
+    recv = {_host_of(f, "recv_h"): read_json(f) or {} for f in glob.glob(os.path.join(tdir, "recv_h*.json"))}
+    sent = {_host_of(f, "sent_h"): read_json(f) or {} for f in glob.glob(os.path.join(tdir, "sent_h*.json"))}
+    specs = {_host_of(f, "spec_h"): read_json(f) or {} for f in glob.glob(os.path.join(tdir, "spec_h*.json"))}
+    cl = read_json(os.path.join(run_dir, "closed_loop.json")) or {}
+    t0 = cl.get("traffic_started")
+    size = 1470
     pk = ex = 0
     dsum = 0.0
-    for f in glob.glob(os.path.join(run_dir, "traffic", "recv_h*.json")):
-        d = read_json(f) or {}
-        for s in d.get("sources", {}).values():
-            pk += s["packets"]
-            ex += s["max_seq"] - s["first_seq"] + 1
-            dsum += s["delay_sum_ms"]
-    return {"e2e_loss": 1 - pk / ex if ex else None, "e2e_delay_ms": dsum / pk if pk else None}
+    n_flows = n_tiny = n_zero = n_zero_est = 0
+    att = att_est = rcv = enob = 0
+    off_mbps = 0.0
+    flow_delays = []
+    t_end = max([r.get("t", 0) for r in recv.values()] or [0])
+    for src, sp in specs.items():
+        sdoc = sent.get(src, {}).get("flows", {})
+        for ip, mbps in sp.get("flows", []):
+            if float(mbps) <= 0:
+                continue
+            dst = int(ip.rsplit(".", 1)[1])
+            n_flows += 1
+            off_mbps += float(mbps)
+            r = (recv.get(dst, {}).get("sources") or {}).get(str(src))
+            got = r["packets"] if r else 0
+            rcv += got
+            if r:
+                pk += r["packets"]
+                ex += r["max_seq"] - r["first_seq"] + 1
+                dsum += r["delay_sum_ms"]
+                flow_delays.append(r["delay_sum_ms"] / r["packets"])
+            if sent:
+                a = sdoc.get(ip, {})
+                attempted = int(a.get("attempted", 0))
+                att += attempted
+                enob += int(a.get("enobufs", 0))
+                if attempted == 0:
+                    n_tiny += 1
+                elif got == 0:
+                    n_zero += 1
+            if t0:
+                est = r["max_seq"] + 1 if r else int(math.floor(float(mbps) * 1e6 * (t_end - t0) / (size * 8)))
+                att_est += est
+                if not r and est > 0:
+                    n_zero_est += 1
+    dur = (t_end - t0) if t0 else None
+    out: Dict[str, Any] = {
+        "e2e_loss": 1 - pk / ex if ex else None, "e2e_delay_ms": dsum / pk if pk else None,
+        "e2e_delay_flow_ms": statistics.mean(flow_delays) if flow_delays else None,
+        "flows": n_flows, "flows_received": len(flow_delays), "pkts_received": rcv,
+        "offered_spec_mbps": off_mbps, "traffic_s": dur,
+        "delivered_mbps": rcv * size * 8 / 1e6 / dur if dur else None,
+        "sent_mbps": att * size * 8 / 1e6 / dur if sent and dur else None,
+        "sent_mbps_est": att_est * size * 8 / 1e6 / dur if t0 and dur else None,
+        "pkts_attempted": att if sent else None, "enobufs": enob if sent else None,
+        "flows_zero": n_zero if sent else None, "flows_below_one_packet": n_tiny if sent else None,
+        "e2e_loss_sent": (1 - rcv / att) if sent and att else None,
+        "pkts_attempted_est": att_est if t0 else None, "flows_zero_est": n_zero_est if t0 else None,
+        "e2e_loss_est": (1 - rcv / att_est) if t0 and att_est else None,
+        "sender_counters": bool(sent),
+    }
+    return out
 
 
 def run_mininet(unit: Dict[str, Any], seed: int, failures: int, sample: bool) -> Dict[str, Any]:
@@ -209,7 +299,7 @@ def run_mininet(unit: Dict[str, Any], seed: int, failures: int, sample: bool) ->
     if unit["kind"] == "perf":
         cycles = [c for c in rep.get("cycles", []) if c["trigger"] == "periodic"][unit["warmup"]:]
         row = _aggregate(cycles)
-        row.update(_receiver_truth(rep["run_dir"]))
+        row.update(traffic_truth(rep["run_dir"]))
         tm_doc = read_json(os.path.join(REPO_ROOT, "data", "tms", unit["topology"], unit["tm"] + ".json"))
         from drsir.topology.traffic import resolve_tm_scale
 
@@ -284,6 +374,10 @@ def run_campaign(args: argparse.Namespace) -> int:
     atomic_write_json(os.path.join(cdir, "campaign.json"), {"profile": profile, "backend": args.backend,
                                                              "units": units, "label": "SIMULÉ" if args.backend == "sim" else "MININET"})
     todo = [u for u in units if not os.path.exists(os.path.join(cdir, "units", u["id"] + ".json"))]
+    if args.only:
+        keep = set(args.only.split(","))
+        todo = [u for u in todo if u.get("variant", u["algorithm"]) in keep or u["kind"] in keep
+                or "%s:%s" % (u["kind"], u["topology"]) in keep]
     est = estimate_s(todo, args.backend)
     print("campaign %s on %s: %d units (%d to do), estimated %.1f h (%.0f min)" % (
         profile["name"], args.backend, len(units), len(todo), est / 3600, est / 60), flush=True)
@@ -326,6 +420,32 @@ def run_campaign(args: argparse.Namespace) -> int:
     return 0
 
 
+def rescore(args: argparse.Namespace) -> int:
+    """Recompute the end-to-end columns of every Mininet perf unit from its run directory (the
+    controller-side metrics are left as recorded), then rebuild the report."""
+    n = 0
+    for f in sorted(os.listdir(os.path.join(args.dir, "units"))):
+        path = os.path.join(args.dir, "units", f)
+        u = read_json(path)
+        if u.get("backend") != "mininet" or u["unit"]["kind"] != "perf" or not u.get("run_dir"):
+            continue
+        if not os.path.isdir(os.path.join(u["run_dir"], "traffic")):
+            print("no traffic dir for", f)
+            continue
+        truth = traffic_truth(u["run_dir"])
+        old = u["row"].get("e2e_loss")
+        if old is not None and truth["e2e_loss"] is not None and abs(old - truth["e2e_loss"]) > 1e-12:
+            raise RuntimeError("%s: e2e_loss changed on rescore (%r -> %r)" % (f, old, truth["e2e_loss"]))
+        u["row"].update(truth)
+        atomic_write_json(path, u)
+        n += 1
+    print("rescored %d units" % n)
+    from drsir.experiments.campaign_report import build_report
+
+    build_report(args.dir)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="drsir.experiments.campaign")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -335,7 +455,11 @@ def main(argv=None) -> int:
     r.add_argument("--dir")
     r.add_argument("--yes", action="store_true", help="start a Mininet campaign without asking")
     r.add_argument("--dry-run", action="store_true", help="print the plan and the estimate only")
+    r.add_argument("--only", help="comma list of variants, algorithms or kinds (perf, failure, failure:<topology>)")
     r.set_defaults(func=run_campaign)
+    rs = sub.add_parser("rescore")
+    rs.add_argument("dir")
+    rs.set_defaults(func=rescore)
     p = sub.add_parser("report")
     p.add_argument("dir")
     p.set_defaults(func=lambda a: __import__("drsir.experiments.campaign_report", fromlist=["x"]).build_report(a.dir) or 0)

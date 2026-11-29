@@ -119,3 +119,99 @@ def test_peak_hops_calibration_puts_the_busiest_link_at_the_target(topology):
     assert peak == pytest.approx(float(cfg["traffic"]["target_peak_util"]))
     authors = load_config(overrides=["topology=%s" % topology, "traffic.calibration=authors"])
     assert resolve_tm_scale(authors, topology) == (0.01 if topology == "geant23" else 1.0)
+
+
+# ----------------------------------------------------------------------------- end-to-end accounting
+def _traffic_dir(tmp, sent=True):
+    import json as _j
+
+    t = os.path.join(tmp, "traffic")
+    os.makedirs(t)
+    _j.dump({"src": 1, "flows": [["10.0.0.2", 1.0], ["10.0.0.3", 1.0], ["10.0.0.4", 1e-6]]},
+            open(os.path.join(t, "spec_h1.json"), "w"))
+    _j.dump({"t": 110.0, "sources": {"1": {"packets": 90, "bytes": 0, "first_seq": 0, "max_seq": 99,
+                                           "delay_sum_ms": 90.0, "delay_max_ms": 2.0}}},
+            open(os.path.join(t, "recv_h2.json"), "w"))
+    _j.dump({"t": 110.0, "sources": {}}, open(os.path.join(t, "recv_h3.json"), "w"))
+    _j.dump({"t": 110.0, "sources": {}}, open(os.path.join(t, "recv_h4.json"), "w"))
+    if sent:
+        _j.dump({"src": 1, "flows": {"10.0.0.2": {"attempted": 100, "sent": 100, "enobufs": 0, "mbps": 1.0},
+                                     "10.0.0.3": {"attempted": 100, "sent": 98, "enobufs": 2, "mbps": 1.0},
+                                     "10.0.0.4": {"attempted": 0, "sent": 0, "enobufs": 0, "mbps": 1e-6}}},
+                open(os.path.join(t, "sent_h1.json"), "w"))
+    _j.dump({"traffic_started": 100.0}, open(os.path.join(tmp, "closed_loop.json"), "w"))
+
+
+def test_a_flow_that_receives_nothing_counts_as_full_loss():
+    import tempfile
+
+    from drsir.experiments.campaign import traffic_truth
+
+    with tempfile.TemporaryDirectory() as tmp:
+        _traffic_dir(tmp)
+        t = traffic_truth(tmp)
+    assert t["flows"] == 3 and t["flows_received"] == 1
+    assert t["flows_zero"] == 1 and t["flows_below_one_packet"] == 1
+    assert t["pkts_attempted"] == 200 and t["pkts_received"] == 90 and t["enobufs"] == 2
+    assert t["e2e_loss_sent"] == pytest.approx(1 - 90 / 200)       # the silent flow is 100 % loss
+    assert t["e2e_loss"] == pytest.approx(0.1)                     # v2 formula: the silent flow is invisible
+    assert t["e2e_delay_ms"] == pytest.approx(1.0) and t["e2e_delay_flow_ms"] == pytest.approx(1.0)
+
+
+def test_estimate_without_sender_counters():
+    import tempfile
+
+    from drsir.experiments.campaign import traffic_truth
+
+    with tempfile.TemporaryDirectory() as tmp:
+        _traffic_dir(tmp, sent=False)
+        t = traffic_truth(tmp)
+    # 10 s at 1 Mbit/s = 850 packets of 1470 B due on the silent flow; 100 on the received one
+    assert t["e2e_loss_sent"] is None and t["flows_zero_est"] == 1
+    assert t["pkts_attempted_est"] == 100 + 850
+    assert t["e2e_loss_est"] == pytest.approx(1 - 90 / 950)
+
+
+def test_udpgen_counts_sent_packets_and_drains_on_sigterm(tmp_path):
+    import json as _j
+    import signal
+    import socket
+    import subprocess
+    import sys
+    import time
+
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.bind(("0.0.0.0", 5001))
+    except OSError:
+        pytest.skip("UDP port 5001 busy")
+    finally:
+        probe.close()
+    gen = os.path.join(REPO_ROOT, "drsir", "topology", "udpgen.py")
+    spec = tmp_path / "spec_h9.json"
+    spec.write_text(_j.dumps({"src": 9, "flows": [["127.0.0.1", 2.0], ["127.0.0.2", 0.00001]]}))
+    recv = subprocess.Popen([sys.executable, "-I", gen, "recv", "--out", str(tmp_path / "recv.json"), "--drain", "0.5"])
+    time.sleep(0.4)
+    send = subprocess.Popen([sys.executable, "-I", gen, "send", "--spec", str(spec)])
+    time.sleep(1.5)
+    send.send_signal(signal.SIGTERM)
+    recv.send_signal(signal.SIGTERM)
+    assert send.wait(5) == 0 and recv.wait(5) == 0
+    s = _j.loads((tmp_path / "sent_h9.json").read_text())
+    r = _j.loads((tmp_path / "recv.json").read_text())
+    assert s["final"] and r["final"]
+    assert s["flows"]["127.0.0.2"]["attempted"] == 0
+    n = s["flows"]["127.0.0.1"]["attempted"]
+    assert n > 100 and r["sources"]["9"]["packets"] == n
+
+
+def test_a_pair_missing_from_the_routing_document_keeps_its_path():
+    from drsir.config import load_config
+    from drsir.topology.model import load_topology
+    from drsir.topology.sim import SimNetwork
+
+    cfg = load_config()
+    net = SimNetwork(load_topology("debug8", REPO_ROOT), cfg["sim"])
+    assert net.install({(1, 2): [1, 2], (1, 3): [1, 2, 3]}) == [(1, 2), (1, 3)]
+    assert net.install({(1, 2): [1, 5, 6, 2]}) == [(1, 2)]          # (1, 3) absent: unreachable view
+    assert net.routes[(1, 3)] == [1, 2, 3]

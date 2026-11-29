@@ -103,6 +103,7 @@ class KnowledgeDaemon:
                         "backend": nd.get("backend"), "link": [ch.get("dpid"), ch.get("peer")],
                         "t_chad": t_chad, "t_proc": summary["t_proc"], "t_lear": summary["t_lear"],
                         "t_inst": summary["t_inst"], "t_install_lag": summary["t_install_lag"],
+                        "t_snap": (st or {}).get("t_snapshot"), "snapshot_ok": (st or {}).get("snapshot_ok"),
                         "total": sum(x for x in (t_chad, summary["t_proc"], summary["t_lear"],
                                                  summary["t_inst"], summary["t_install_lag"]) if x),
                         "t_end_to_end": (st["t_done"] - cmd["t_event"]) if (st and cmd) else None,

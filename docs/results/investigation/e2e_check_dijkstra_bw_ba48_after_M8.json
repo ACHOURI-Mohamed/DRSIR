@@ -1,0 +1,153 @@
+{
+ "label": "MININET",
+ "dijkstra_bw": [
+  {
+   "mean_delay_ms": 0.38436055183410645,
+   "mean_loss": 0.005798902447310684,
+   "mean_throughput_mbps": 2.14198677242511,
+   "mean_stretch": 1.008244680851064,
+   "t_lear": 0.006043512499309145,
+   "t_inst": 1.1552410125732422,
+   "t_proc": null,
+   "n_changed_mean": 665.7,
+   "e2e_loss": 7.2983350859257e-05,
+   "e2e_delay_ms": 1.6539536035609734,
+   "e2e_delay_flow_ms": 1.477966472780373,
+   "flows": 1568,
+   "flows_received": 1568,
+   "pkts_received": 1342674,
+   "offered_spec_mbps": 143.39364479714834,
+   "traffic_s": 112.93716883659363,
+   "delivered_mbps": 139.81089133592494,
+   "sent_mbps": 139.82109594802805,
+   "sent_mbps_est": 139.82109594802805,
+   "pkts_attempted": 1342772,
+   "enobufs": 0,
+   "flows_zero": 0,
+   "flows_below_one_packet": 0,
+   "e2e_loss_sent": 7.2983350859257e-05,
+   "pkts_attempted_est": 1342772,
+   "flows_zero_est": 0,
+   "e2e_loss_est": 7.2983350859257e-05,
+   "sender_counters": true,
+   "offered_mbps": 143.39364479714854,
+   "cycles": 10,
+   "scale": 0.1,
+   "topology": "ba48",
+   "tm": "TM-11",
+   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-154020-mininet-ba48-dijkstra_bw",
+   "worst_flows": [
+    {
+     "src": 19,
+     "dst": 3,
+     "mbps": 0.18162424417415401,
+     "attempted": 1702,
+     "sent": 1702,
+     "enobufs": 0,
+     "received": 1697,
+     "loss": 0.002937720329024729,
+     "in_v2_formula": true
+    },
+    {
+     "src": 31,
+     "dst": 23,
+     "mbps": 0.23461742668846883,
+     "attempted": 2197,
+     "sent": 2197,
+     "enobufs": 0,
+     "received": 2192,
+     "loss": 0.002275830678197588,
+     "in_v2_formula": true
+    },
+    {
+     "src": 19,
+     "dst": 8,
+     "mbps": 0.17319486642516782,
+     "attempted": 1623,
+     "sent": 1623,
+     "enobufs": 0,
+     "received": 1619,
+     "loss": 0.0024645717806530687,
+     "in_v2_formula": true
+    },
+    {
+     "src": 19,
+     "dst": 28,
+     "mbps": 0.15624660883694666,
+     "attempted": 1464,
+     "sent": 1464,
+     "enobufs": 0,
+     "received": 1460,
+     "loss": 0.002732240437158473,
+     "in_v2_formula": true
+    },
+    {
+     "src": 31,
+     "dst": 3,
+     "mbps": 0.2702032146243326,
+     "attempted": 2530,
+     "sent": 2530,
+     "enobufs": 0,
+     "received": 2526,
+     "loss": 0.0015810276679841806,
+     "in_v2_formula": true
+    },
+    {
+     "src": 31,
+     "dst": 21,
+     "mbps": 0.2700789185322882,
+     "attempted": 2529,
+     "sent": 2529,
+     "enobufs": 0,
+     "received": 2525,
+     "loss": 0.0015816528272044605,
+     "in_v2_formula": true
+    },
+    {
+     "src": 42,
+     "dst": 3,
+     "mbps": 0.18839371516425008,
+     "attempted": 1763,
+     "sent": 1763,
+     "enobufs": 0,
+     "received": 1759,
+     "loss": 0.0022688598979012653,
+     "in_v2_formula": true
+    },
+    {
+     "src": 42,
+     "dst": 23,
+     "mbps": 0.16358225289267816,
+     "attempted": 1531,
+     "sent": 1531,
+     "enobufs": 0,
+     "received": 1527,
+     "loss": 0.0026126714565642972,
+     "in_v2_formula": true
+    },
+    {
+     "src": 19,
+     "dst": 6,
+     "mbps": 0.1748037636705988,
+     "attempted": 1638,
+     "sent": 1638,
+     "enobufs": 0,
+     "received": 1635,
+     "loss": 0.001831501831501825,
+     "in_v2_formula": true
+    },
+    {
+     "src": 19,
+     "dst": 13,
+     "mbps": 0.11414941113198163,
+     "attempted": 1070,
+     "sent": 1070,
+     "enobufs": 0,
+     "received": 1067,
+     "loss": 0.002803738317757043,
+     "in_v2_formula": true
+    }
+   ]
+  }
+ ]
+}

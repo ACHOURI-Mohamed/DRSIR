@@ -174,13 +174,10 @@ class DrsirInstaller(app_manager.RyuApp):
                 if dp is not None:
                     self._delete(dp, p[0], p[1])
                     stale.add(u)
-        for p in [p for p in self.installed if p not in routes]:   # pairs no longer routed
-            for u in self.installed[p][:-1]:
-                dp = self.datapaths.get(u)
-                if dp is not None:
-                    self._delete(dp, p[0], p[1])
-                    stale.add(u)
-            changed.append(p)
+        # A pair absent from the routing document keeps its installed rules (M8): it is unreachable in
+        # the knowledge process's view, which can be a stale topology at start-up; deleting its rules
+        # blackholed it until the next routing document.
+        unrouted_kept = sum(1 for p in self.installed if p not in routes)
         self._barrier(stale)
         t_inst = time.time() - t0
         for p in changed:
@@ -189,7 +186,7 @@ class DrsirInstaller(app_manager.RyuApp):
             else:
                 self.installed.pop(p, None)
         return {"label": label, "t_inst": t_inst, "t_snapshot": t_snapshot, "snapshot_ok": snapshot_ok,
-                "n_changed": len(changed), "rounds": rounds,
+                "n_changed": len(changed), "rounds": rounds, "unrouted_kept": unrouted_kept,
                 "stale_switches": len(stale), "paths_over_down_links": over_down,
                 "missing_switches": missing_dp, "t_done": time.time(), "backend": "mininet"}
 
@@ -239,4 +236,5 @@ class DrsirInstaller(app_manager.RyuApp):
                            "trigger": doc.get("trigger"), "t_read_lag": t_seen - doc.get("t_written", t_seen)})
             self.repos.write_install_status(status)
             self.repos.log_event("routes_installed", seq=doc["seq"], algorithm=doc.get("algorithm"),
-                                 n_changed=status["n_changed"], t_inst=status["t_inst"])
+                                 n_changed=status["n_changed"], t_inst=status["t_inst"],
+                                 t_snapshot=status["t_snapshot"], snapshot_ok=status["snapshot_ok"])

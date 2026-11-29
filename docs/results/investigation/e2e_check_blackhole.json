@@ -1,0 +1,133 @@
+{
+ "label": "MININET",
+ "blackhole": {
+  "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-153058-mininet-debug8-dijkstra_hops",
+  "failed_link": [
+   1,
+   2
+  ],
+  "flows": [
+   [
+    1,
+    2,
+    1.0
+   ],
+   [
+    2,
+    1,
+    1.0
+   ],
+   [
+    1,
+    3,
+    1.0
+   ],
+   [
+    3,
+    4,
+    1.0
+   ],
+   [
+    5,
+    6,
+    1.0
+   ],
+   [
+    7,
+    8,
+    1.0
+   ]
+  ],
+  "truth": {
+   "e2e_loss": 0.0,
+   "e2e_delay_ms": 2.1580642602575106,
+   "e2e_delay_flow_ms": 2.1580646585728545,
+   "flows": 6,
+   "flows_received": 3,
+   "pkts_received": 2540,
+   "offered_spec_mbps": 6.0,
+   "traffic_s": null,
+   "delivered_mbps": null,
+   "sent_mbps": null,
+   "sent_mbps_est": null,
+   "pkts_attempted": 5081,
+   "enobufs": 0,
+   "flows_zero": 3,
+   "flows_below_one_packet": 0,
+   "e2e_loss_sent": 0.5000984058256248,
+   "pkts_attempted_est": null,
+   "flows_zero_est": null,
+   "e2e_loss_est": null,
+   "sender_counters": true
+  },
+  "per_flow": [
+   {
+    "src": 1,
+    "dst": 2,
+    "mbps": 1.0,
+    "attempted": 847,
+    "sent": 847,
+    "enobufs": 0,
+    "received": 0,
+    "loss": 1.0,
+    "in_v2_formula": false
+   },
+   {
+    "src": 1,
+    "dst": 3,
+    "mbps": 1.0,
+    "attempted": 847,
+    "sent": 847,
+    "enobufs": 0,
+    "received": 0,
+    "loss": 1.0,
+    "in_v2_formula": false
+   },
+   {
+    "src": 2,
+    "dst": 1,
+    "mbps": 1.0,
+    "attempted": 847,
+    "sent": 847,
+    "enobufs": 0,
+    "received": 0,
+    "loss": 1.0,
+    "in_v2_formula": false
+   },
+   {
+    "src": 3,
+    "dst": 4,
+    "mbps": 1.0,
+    "attempted": 847,
+    "sent": 847,
+    "enobufs": 0,
+    "received": 847,
+    "loss": 0.0,
+    "in_v2_formula": true
+   },
+   {
+    "src": 5,
+    "dst": 6,
+    "mbps": 1.0,
+    "attempted": 846,
+    "sent": 846,
+    "enobufs": 0,
+    "received": 846,
+    "loss": 0.0,
+    "in_v2_formula": true
+   },
+   {
+    "src": 7,
+    "dst": 8,
+    "mbps": 1.0,
+    "attempted": 847,
+    "sent": 847,
+    "enobufs": 0,
+    "received": 847,
+    "loss": 0.0,
+    "in_v2_formula": true
+   }
+  ],
+  "expected": "flows 1->2, 2->1, 1->3 cross the failed link 1-2 (bootstrap hop routes): 100 % loss"
+ }
+}

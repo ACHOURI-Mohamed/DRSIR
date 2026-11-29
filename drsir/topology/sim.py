@@ -68,14 +68,12 @@ class SimNetwork:
         self.demands = dict(demands)
 
     def install(self, routes: Dict[Pair, List[int]]) -> List[Pair]:
-        """Replace installed paths; returns the pairs whose path changed."""
+        """Install paths; returns the pairs whose path changed. A pair absent from `routes` keeps its
+        installed path (same rule as the Ryu installer, ecarts M8)."""
         changed = [p for p, path in routes.items() if self.routes.get(p) != list(path)]
-        removed = [p for p in self.routes if p not in routes]
         for p in changed:
             self.routes[p] = list(routes[p])
-        for p in removed:
-            del self.routes[p]
-        return changed + removed
+        return changed
 
     def set_link(self, u: int, v: int, up: bool) -> None:
         key = norm_link(u, v)

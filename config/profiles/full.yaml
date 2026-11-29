@@ -1,7 +1,7 @@
 # Everything in section V of the paper: all matrices, the authors' run lengths
 # (28 cycles for 23 nodes, 38 for 48 nodes), 10 link failures per algorithm and topology.
 name: full
-algorithms: [drsir, drsir_onehot, rsir, dijkstra_delay, dijkstra_loss, dijkstra_bw, dijkstra_comp]
+algorithms: [drsir, drsir_onehot, rsir, dijkstra_delay, dijkstra_loss, dijkstra_bw, dijkstra_comp, drsir_onehot_warm]
 topologies:
   geant23: {tms: all, measure_cycles: 28}
   ba48:    {tms: all, measure_cycles: 38}

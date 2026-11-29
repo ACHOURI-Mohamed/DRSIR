@@ -17,6 +17,9 @@ churn     pairs whose selected path differs between two runs of Algorithm 1 on t
 bias      controller-view loss against the loss the routes really suffer, and how many per-pair
           optimal paths change if the loss term of the reward is removed.
 reaction  t_chad, t_proc, t_lear, t_inst per topology, detection source and training steps.
+e2e-check (Mininet) offered against delivered packets with the sender counters: (a) a flow whose
+          path crosses a failed link that is never repaired (debug8, no knowledge process)
+          must count as 100 % loss; (b) Dijkstra_bw re-run at the peak matrix of both topologies.
 """
 from __future__ import annotations
 
@@ -599,6 +602,96 @@ def cmd_mininet_ab(args: argparse.Namespace) -> int:
     return 0
 
 
+# ============================================================================ end-to-end accounting check
+def _flow_table(run_dir: str) -> List[Dict[str, Any]]:
+    import glob
+
+    rows = []
+    recv = {int(os.path.basename(f)[6:-5]): read_json(f) or {} for f in glob.glob(os.path.join(run_dir, "traffic", "recv_h*.json"))}
+    for f in sorted(glob.glob(os.path.join(run_dir, "traffic", "sent_h*.json"))):
+        doc = read_json(f) or {}
+        for ip, c in doc.get("flows", {}).items():
+            dst = int(ip.rsplit(".", 1)[1])
+            r = (recv.get(dst, {}).get("sources") or {}).get(str(doc["src"]))
+            got = r["packets"] if r else 0
+            rows.append({"src": doc["src"], "dst": dst, "mbps": c["mbps"], "attempted": c["attempted"],
+                         "sent": c["sent"], "enobufs": c["enobufs"], "received": got,
+                         "loss": 1 - got / c["attempted"] if c["attempted"] else None,
+                         "in_v2_formula": r is not None})
+    return rows
+
+
+def blackhole_check(seconds: float = 10.0) -> Dict[str, Any]:
+    import time
+
+    from drsir import launcher
+    from drsir.experiments.campaign import traffic_truth
+    from drsir.repositories.store import Repositories
+    from drsir.topology.dp_client import backend_client
+
+    launcher.stop(None)
+    if launcher.main(["start", "--backend", "mininet", "--topology", "debug8", "--algorithm", "dijkstra_hops",
+                      "--no-knowledge"]):
+        raise RuntimeError("stack did not start")
+    stack = read_json(launcher.STACK)
+    run_dir = stack["run_dir"]
+    try:
+        cfg = read_json(stack["config"])
+        client = backend_client(cfg)
+        repos = Repositories(os.path.join(run_dir, "repos"))
+        for _ in range(120):
+            if any(e["kind"] == "bootstrap" for e in repos.read_events()):
+                break
+            time.sleep(0.5)
+        client.link(1, 2, up=False)          # never repaired: no knowledge process, bootstrap routes stay
+        time.sleep(2.0)
+        flows = [[1, 2, 1.0], [2, 1, 1.0], [1, 3, 1.0], [3, 4, 1.0], [5, 6, 1.0], [7, 8, 1.0]]
+        client.traffic_start(flows=flows)
+        time.sleep(seconds)
+        client.traffic_stop()
+        time.sleep(0.5)
+        truth = traffic_truth(run_dir)
+        table = _flow_table(run_dir)
+    finally:
+        launcher.stop(None)
+    return {"run_dir": run_dir, "failed_link": [1, 2], "flows": flows, "truth": truth, "per_flow": table,
+            "expected": "flows 1->2, 2->1, 1->3 cross the failed link 1-2 (bootstrap hop routes): 100 % loss"}
+
+
+def cmd_e2e_check(args: argparse.Namespace) -> int:
+    from drsir.experiments.campaign import run_mininet
+
+    out: Dict[str, Any] = {"label": "MININET"}
+    if "blackhole" in args.parts:
+        bh = blackhole_check()
+        out["blackhole"] = bh
+        t = bh["truth"]
+        print("blackhole: flows %d, zero-received %s, e2e loss (sent) %.4f, e2e loss (v2 sequence formula) %s"
+              % (t["flows"], t["flows_zero"], t["e2e_loss_sent"] or 0,
+                 "%.4f" % t["e2e_loss"] if t["e2e_loss"] is not None else "-"), flush=True)
+        for r in bh["per_flow"]:
+            print("   %d->%d attempted %d received %d loss %s" % (r["src"], r["dst"], r["attempted"], r["received"],
+                                                                    "%.3f" % r["loss"] if r["loss"] is not None else "-"))
+    if "dijkstra_bw" in args.parts:
+        out["dijkstra_bw"] = []
+        for topo in args.topologies:
+            unit = {"id": "bw-%s" % topo, "kind": "perf", "topology": topo, "tm": args.tm, "algorithm": "dijkstra_bw",
+                    "warmup": 2, "measure": 10, "set": []}
+            print("[mininet] dijkstra_bw %s %s ..." % (topo, args.tm), flush=True)
+            res = run_mininet(unit, 1, 0, False)
+            row = dict(res["row"], topology=topo, tm=args.tm, run_dir=res["run_dir"])
+            flows = _flow_table(res["run_dir"])
+            lossy = sorted((f for f in flows if f["attempted"] and f["received"] < f["attempted"]),
+                           key=lambda f: -(f["attempted"] - f["received"]))
+            row["worst_flows"] = lossy[:10]
+            out["dijkstra_bw"].append(row)
+            print("   attempted %s received %s zero-flows %s enobufs %s e2e loss (sent) %s, (v2) %s, delay %.3f / %.3f ms"
+                  % (row["pkts_attempted"], row["pkts_received"], row["flows_zero"], row["enobufs"],
+                     row["e2e_loss_sent"], row["e2e_loss"], row["e2e_delay_ms"], row["e2e_delay_flow_ms"]), flush=True)
+    atomic_write_json(_out("e2e_check.json"), out)
+    return 0
+
+
 # ============================================================================ main
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="drsir.experiments.investigate")
@@ -642,6 +735,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--workers", type=int, default=10)
     p.add_argument("--tag", default="geant23")
     p.set_defaults(func=cmd_churn)
+    p = sub.add_parser("e2e-check")
+    p.add_argument("--parts", nargs="+", default=["blackhole", "dijkstra_bw"])
+    p.add_argument("--topologies", nargs="+", default=["geant23", "ba48"])
+    p.add_argument("--tm", default="TM-11")
+    p.set_defaults(func=cmd_e2e_check)
     p = sub.add_parser("mininet-ab")
     p.add_argument("--topology", default="geant23")
     p.add_argument("--tm", default="TM-11")
