@@ -158,6 +158,9 @@ démarrage `-NoBuild` et `--no-build` sans construction ni téléchargement.
 
 ### Parité avec l'installation native
 
+Ne lancez pas le profil `mininet` pendant qu'une pile native (`scripts/dataplane.sh`, `make demo`) tourne sur la
+même machine : voir la section Dépannage (`mn -c` de l'hôte tue le contrôleur du conteneur).
+
 - Mêmes versions de Ryu et de ses dépendances que la machine de mesure (`docker/ryu-constraints.txt`). Open
   vSwitch du conteneur : 3.3.9 (Ubuntu 24.04), contre 4.0.0 sur la machine de mesure ; le chemin de données est
   dans les deux cas le module noyau de l'hôte.
@@ -234,6 +237,7 @@ Valider le plan de données Mininet dans le conteneur :
 | **Erreurs de fins de ligne CRLF** (`$'\r': command not found`, `bash\r: No such file or directory`) | Les scripts doivent garder des fins de ligne LF ; `.gitattributes` l'impose lors d'un `git clone`. Si le dossier a été copié ou édité sous Windows : `git add --renormalize . && git checkout -- .`, ou reconvertir les fichiers `*.sh` et `docker/*` en LF (VS Code : « CRLF » en bas à droite, puis « LF »). |
 | **Le script PowerShell est bloqué** (« execution of scripts is disabled ») | Le lancer avec `powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 sim`. |
 | **Module `openvswitch` manquant** (profil `mininet`) | Linux : `sudo modprobe openvswitch` (Ubuntu : paquet `linux-modules-extra-$(uname -r)` si besoin). Docker Desktop : utiliser une VM Linux, ou essayer `OVS_DATAPATH=user` (section 5). |
+| **Le conteneur Mininet s'arrête seul** (« process controller exited ») alors que l'installation native est aussi présente sur la machine | Ne pas faire tourner l'installation native et le conteneur Mininet en même temps. Sur l'hôte, `mn -c` (lancé aussi par `scripts/dataplane.sh` à son démarrage et à son arrêt) tue par leur nom tous les processus `ryu-manager` et les shells des nœuds Mininet de la machine, **y compris ceux du conteneur** (même noyau). Le conteneur arrête alors la pile ; s'il reste bloqué, `docker compose --profile mininet down`. L'inverse n'arrive pas : le `mn -c` du conteneur ne voit que ses propres processus. Constaté le 4 décembre 2026. |
 | **Restes de Mininet** (`mn -c`) | Le conteneur fait `mn -c` au démarrage et à l'arrêt ; son espace de noms réseau disparaît avec lui, même après `docker kill`. Sur l'hôte natif seulement : `sudo mn -c`. |
 | **La construction échoue au téléchargement des données** | Il faut Internet (GitHub et le serveur TOTEM). Relancer ; la construction reprend aux couches déjà faites. |
 | **Le tableau de bord n'est pas prêt** | `scripts/docker-demo.sh logs` (ou `.ps1 logs`) ; l'état de santé du conteneur vient de `/api/state`. |
