@@ -195,7 +195,7 @@ Le débit et la perte suivent ; le **délai mesuré ne suit pas** : les sondes L
 commutation en espace utilisateur, qui ajoute une fraction de milliseconde. Comme le délai entre dans la
 récompense de DRSIR, l'agent peut se comporter autrement qu'en mode noyau.
 
-Ce qui n'a pas été vérifié : WSL2 / Docker Desktop, BA-48, les algorithmes à apprentissage dans ce mode.
+Ce qui n'a pas été vérifié dans ce mode : WSL2 / Docker Desktop, BA-48, les algorithmes à apprentissage (BA-48 avec DRSIR a été vérifié avec le chemin de données du noyau, section 7).
 **Aucun de nos résultats ne vient de ce mode** ; des mesures faites ainsi ne doivent pas être présentées comme
 les nôtres.
 
@@ -220,12 +220,13 @@ Valider le plan de données Mininet dans le conteneur :
 |---|---|
 | Taille des images | `drsir-app` 1,3 Go ; `drsir-mininet` 1,64 Go |
 | Construction sans cache (les deux images en parallèle, téléchargements compris) | 5 min 04 s pour les deux images en parallèle (machine de mesure, 12 cœurs, bonne connexion) ; `drsir-app` seule : 2 min 24 s |
-| Démarrage jusqu'au tableau de bord prêt | simulé ~8 s ; Mininet GÉANT ~18 s (réseau monté en 10,8 s) |
-| Mémoire en fonctionnement (GÉANT, TM-11, DRSIR) | simulé ~350 Mo ; Mininet ~700 Mo |
-| Arrêt propre (`stop`, code de sortie 0) | simulé < 7 s ; Mininet GÉANT ~14 s, sans reste sur l'hôte (interfaces, ponts et chemins de données OVS identiques avant/après) |
+| Démarrage jusqu'au tableau de bord prêt | simulé ~8 s ; Mininet GÉANT ~18 s (réseau monté en 10,8 s) ; Mininet BA-48 ~35 s (réseau monté en 26,5 s, trafic TM-10 lancé à 30 s) |
+| Mémoire en fonctionnement | GÉANT, TM-11, DRSIR : simulé ~350 Mo, Mininet ~700 Mo. BA-48, TM-10, DRSIR, Mininet : 1,11 à 1,15 Gio ; processeur 320 % en moyenne, 694 % au plus pendant les réactions (12 fils) |
+| Arrêt propre (`stop`, code de sortie 0) | simulé < 7 s ; Mininet GÉANT ~14 s, BA-48 ~20 s ; sans reste sur l'hôte (interfaces, ponts et chemins de données OVS identiques avant/après) |
 | Données `data/` de l'image | identiques octet par octet à celles de la machine de mesure (33 fichiers) |
 | Onglet « Résultats » | 6 campagnes, même ordre ; valeurs identiques à `RESULTATS.md`, ligne « DRSIR one-hot + chaud* » comprise |
 | Réaction à une panne, GÉANT, DRSIR, conteneur Mininet (5 pannes + 5 rétablissements, mêmes liens que la campagne) | **1,64 s** en moyenne (t_chad 0,02 ; t_proc 0,46 ; t_lear 0,60 ; t_snap 0,12 ; t_inst 0,52), contre 1,61 s en natif (`docs/ecarts.md` 9.3) |
+| Réaction à une panne, BA-48, DRSIR, TM-10, conteneur Mininet (3 pannes + 3 rétablissements du lien 1-3) | **5,29 s** en moyenne (de 4,83 à 6,43 s ; t_chad 0,03 ; t_proc 2,05 ; t_lear 0,97 ; t_snap 0,48 en panne / 0,35 en rétablissement ; t_inst 2,18 ; 2 222 paires modifiées en moyenne ; `snapshot_ok` vrai pour les 6), contre 5,68 s en natif (`docs/ecarts.md` 9.3, liens de la campagne). L'écart vient surtout de t_inst (2,18 contre 2,64 s) et reste dans la dispersion d'une réaction à l'autre ; les liens testés ne sont pas les mêmes. |
 | Captures d'écran | tableau de bord simulé et Mininet, onglet « Résultats » (navigateur sans tête) |
 
 ## 8. Dépannage
