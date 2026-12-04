@@ -578,3 +578,7 @@ campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont 
   moyen des liens mesuré passe de 0,00-0,03 ms à 0,5-1 ms (commutation en espace utilisateur) : le délai entrant
   dans la récompense, DRSIR peut s'y comporter autrement. Non validé sous WSL2 ; aucun de nos résultats ne vient
   de ce mode.
+- **Chemins locaux retirés avant publication** : dans 7 fichiers de `docs/results/` (`investigation/e2e_check_*.json`,
+  `investigation/mininet_ab_geant23_TM-11.*`, `phase4_validation/validation.json`,
+  `phase5_closed_loop/closed_loop.json`), le préfixe du dossier du projet sur la machine de mesure est remplacé par
+  `<repo>/` dans les champs de chemin (`run_dir`...). Aucune valeur mesurée n'est modifiée.
