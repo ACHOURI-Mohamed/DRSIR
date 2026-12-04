@@ -549,3 +549,11 @@ campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont 
   tableau de bord trie les campagnes par date). Le tableau de bord lit `runs/campaign-*` s'il en existe
   (comportement inchangé sur la machine de mesure) ; **sinon seulement**, il lit `DRSIR_RESULTS_DIR`, par défaut
   `deploy/results/` (auparavant : onglet « Résultats » vide).
+- **Hôte du tableau de bord** : `drsir/dashboard/app.py` écoutait `127.0.0.1` en dur ; il lit maintenant
+  `dashboard.host` (défaut inchangé `127.0.0.1`), transmis par le lanceur (`--set dashboard.host=...`). Seule
+  l'image Docker passe `0.0.0.0`, à l'intérieur du conteneur ; le port publié reste lié à `127.0.0.1` sur l'hôte.
+- **Lanceur au premier plan** : `python -m drsir.launcher run ...` (mêmes options que `start`) reste au premier
+  plan, recopie les journaux sur la sortie standard, arrête la pile sur SIGTERM/SIGINT (code 0) ou dès qu'un
+  processus meurt (code 1). C'est le point d'entrée des images. `start`, `stop`, `status` sont inchangés, sauf
+  un correctif : si `start` échoue en cours de route (ex. matrice absente pour la topologie), il arrête les
+  processus déjà lancés au lieu de les laisser tourner.

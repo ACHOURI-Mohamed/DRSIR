@@ -1,4 +1,4 @@
-"""DRSIR dashboard backend (FastAPI). Local only: 127.0.0.1:8050.
+"""DRSIR dashboard backend (FastAPI). Local only: 127.0.0.1:8050 (dashboard.host / dashboard.port).
 
     uv run python -m drsir.dashboard.app                 # follows the running stack (runs/.stack.json)
     DRSIR_RUN_DIR=runs/<run> uv run python -m drsir.dashboard.app   # or a given run directory
@@ -362,7 +362,11 @@ def main() -> None:
     from drsir.config import load_config
 
     cfg = load_config()
-    uvicorn.run(app, host="127.0.0.1", port=int(cfg["dashboard"]["port"]), log_level="warning")
+    # 127.0.0.1 unless the launcher passes another dashboard.host (0.0.0.0 inside a Docker container,
+    # whose published port is itself bound to the host's 127.0.0.1)
+    host = os.environ.get("DRSIR_DASHBOARD_HOST") or str(cfg["dashboard"]["host"])
+    port = int(os.environ.get("DRSIR_DASHBOARD_PORT") or cfg["dashboard"]["port"])
+    uvicorn.run(app, host=host, port=port, log_level="warning")
 
 
 if __name__ == "__main__":
