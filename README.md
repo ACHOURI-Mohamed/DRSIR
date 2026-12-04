@@ -244,9 +244,6 @@ dans les files. La liste complète, justifiée et chiffrée, est dans [`docs/eca
 - Apprentissage : PyTorch (CPU), NumPy ; graphes et k plus courts chemins : NetworkX.
 - Tableau de bord : FastAPI, Uvicorn, Cytoscape.js, uPlot ; figures : Matplotlib, pandas.
 - Environnements et dépendances : uv ; tests : pytest ; déploiement : Docker, Docker Compose.
-- Un assistant de programmation par IA (Claude Code, d'Anthropic) a été utilisé pendant le développement, pour
-  écrire du code, des tests et de la documentation ; les choix de conception et la validation des résultats
-  relèvent de l'équipe.
 
 ## Références, crédits et licence
 
