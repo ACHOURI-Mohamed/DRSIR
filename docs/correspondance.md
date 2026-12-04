@@ -1,6 +1,6 @@
 # Correspondance entre le rapport de conception et le code
 
-Chaque section de `TP_Rx_Haut_Débit.pdf` est mise en face du code qui l'implémente et du test ou de la mesure qui
+Chaque section du rapport de conception (`livrables/rapport_conception.pdf`) est mise en face du code qui l'implémente et du test ou de la mesure qui
 la vérifie.
 
 | Section du rapport | Contenu | Implémentation | Vérification |

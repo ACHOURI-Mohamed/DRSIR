@@ -22,7 +22,7 @@
    "set": [
     "monitoring.offered_attribution=interval"
    ],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-094728-mininet-geant23-drsir_onehot",
+   "run_dir": "<repo>/runs/20261129-094728-mininet-geant23-drsir_onehot",
    "n_changed_per_cycle": [
     427,
     326,
@@ -61,7 +61,7 @@
    "label": "one-hot, snapshot avant installation",
    "algorithm": "drsir_onehot",
    "set": [],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-094936-mininet-geant23-drsir_onehot",
+   "run_dir": "<repo>/runs/20261129-094936-mininet-geant23-drsir_onehot",
    "n_changed_per_cycle": [
     291,
     428,
@@ -100,7 +100,7 @@
    "label": "drsir auteurs, seed par cycle",
    "algorithm": "drsir",
    "set": [],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095144-mininet-geant23-drsir",
+   "run_dir": "<repo>/runs/20261129-095144-mininet-geant23-drsir",
    "n_changed_per_cycle": [
     29,
     113,
@@ -141,7 +141,7 @@
    "set": [
     "dqn.seed_mode=fixed"
    ],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095348-mininet-geant23-drsir",
+   "run_dir": "<repo>/runs/20261129-095348-mininet-geant23-drsir",
    "n_changed_per_cycle": [
     486,
     292,
@@ -182,7 +182,7 @@
    "set": [
     "dqn.warm_start=true"
    ],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095553-mininet-geant23-drsir",
+   "run_dir": "<repo>/runs/20261129-095553-mininet-geant23-drsir",
    "n_changed_per_cycle": [
     506,
     439,
@@ -223,7 +223,7 @@
    "set": [
     "dqn.warm_start=true"
    ],
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-095757-mininet-geant23-drsir_onehot",
+   "run_dir": "<repo>/runs/20261129-095757-mininet-geant23-drsir_onehot",
    "n_changed_per_cycle": [
     317,
     330,

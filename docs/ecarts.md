@@ -2,7 +2,7 @@
 
 Ce document liste **tous** les écarts entre notre implémentation, l'article DRSIR
 (Casas-Velasco et al., IEEE TNSM, DOI 10.1109/TNSM.2021.3132491), notre rapport de
-conception (`TP_Rx_Haut_Débit.pdf`) et le code de référence des auteurs
+conception (`livrables/rapport_conception.pdf`) et le code de référence des auteurs
 (github.com/danielaCasasv/DRSIR-DRL-routing-approach-for-SDN, commit `27a5118`).
 Chaque choix est configurable dans `config/default.yaml` (clé indiquée entre crochets).
 
@@ -574,7 +574,7 @@ campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont 
   désactiver le calcul de somme de contrôle déporté (`ethtool -K hX-eth0 tx off`) sur les hôtes, sinon les
   paquets UDP arrivent avec une somme incomplète et sont jetés par le récepteur (0 paquet reçu). Corrigé ainsi,
   debug8 passe les 6 contrôles de `validate_mininet` et le débit reçu est à ±0,04 % de la capacité configurée
-  (`deploy/checks/`). Sur GÉANT (TM-11, Dijkstra en sauts), débit et perte suivent le mode noyau mais le délai
+  (vérification du 4 décembre, chiffres dans `DEPLOIEMENT.md`). Sur GÉANT (TM-11, Dijkstra en sauts), débit et perte suivent le mode noyau mais le délai
   moyen des liens mesuré passe de 0,00-0,03 ms à 0,5-1 ms (commutation en espace utilisateur) : le délai entrant
   dans la récompense, DRSIR peut s'y comporter autrement. Non validé sous WSL2 ; aucun de nos résultats ne vient
   de ce mode.

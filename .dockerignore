@@ -4,8 +4,6 @@
 runs/
 third_party/
 data/
-rapport/
-presentation/
 docs/
 tests/
 **/__pycache__/

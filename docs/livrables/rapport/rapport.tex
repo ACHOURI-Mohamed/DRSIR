@@ -1,0 +1,703 @@
+\documentclass[11pt,a4paper,openany]{report}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{french}
+\usepackage{unicode-math}
+\setmainfont{Latin Modern Roman}
+\setmathfont{Latin Modern Math}
+\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{csquotes}
+\usepackage{tocloft}
+\setlength{\cftbeforechapskip}{5pt}
+\setlength{\cftbeforefigskip}{2pt}
+\setlength{\cftbeforetabskip}{2pt}
+\raggedbottom
+
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.6}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.15}
+
+% Chapitres sobres, sans saut de page
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[hang]{\normalfont\LARGE\bfseries}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{22pt}{12pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rapport de réalisation -- Projet DRSIR}
+\fancyhead[R]{\small INSAT -- RT4}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\newcommand{\drsir}{DRSIR}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ Page de garde
+\begin{titlepage}
+\centering
+{\normalsize RÉPUBLIQUE TUNISIENNE\par}\vspace{6pt}
+{\normalsize Ministère de l'Enseignement Supérieur et de la Recherche Scientifique\par}\vspace{6pt}
+{\normalsize Université de Carthage\par}\vspace{6pt}
+{\normalsize\bfseries Institut National des Sciences Appliquées et de Technologie\par}
+\vspace{10pt}
+\noindent\includegraphics[height=2.3cm]{logos/insat.png}\hfill\includegraphics[height=2.3cm]{logos/carthage.png}\par
+\vspace{8pt}\rule{\textwidth}{0.4pt}\par\vspace{16pt}
+{\LARGE\bfseries\itshape Rapport de réalisation : Routage intelligent\\ dans les réseaux SDN par apprentissage\\ par renforcement profond (DRSIR)\par}
+\vspace{10pt}
+{\normalsize Implémentation, reproduction expérimentale et analyse\par}
+\vspace{14pt}\rule{\textwidth}{0.4pt}\par\vspace{18pt}
+{\large Matière : Réseaux haut débit\par}\vspace{6pt}
+{\large Spécialité : Réseaux informatiques et Télécommunications\par}
+\vspace{18pt}\rule{\textwidth}{0.4pt}\par\vspace{14pt}
+{\large Enseignant :\par}\vspace{4pt}
+{\large\bfseries Mr. Karoui Kamel\par}
+\vspace{22pt}\rule{\textwidth}{0.4pt}\par\vspace{14pt}
+{\large Élaboré par :\par}\vspace{6pt}
+{\large\bfseries Meryem Karoui\\ Mariem Ouertani\\ Tesnime Jamali\\ Eya Bargouth\\ Mohamed Achouri\\ Youssef Belabed\\ Lina Mahfoudhi\par}
+{\large RT4\par}
+\vfill
+{\large\bfseries Année Universitaire : 2026/2027\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\cleardoublepage
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------ 1
+\chapter{Introduction}
+
+Ce rapport fait suite à notre rapport de conception \cite{conception}, dans lequel nous avions analysé l'article DRSIR \cite{drsir} et décrit l'architecture d'un système de routage par apprentissage par renforcement profond dans un réseau défini par logiciel (SDN). Il présente la réalisation de ce système, la reproduction de l'évaluation expérimentale de l'article, et l'analyse des résultats obtenus.
+
+Le principe de DRSIR est simple à énoncer. Un contrôleur SDN dispose d'une vue globale du réseau : il connaît la topologie et peut lire les compteurs de tous les commutateurs. À partir de ces compteurs, il calcule pour chaque chemin candidat une bande passante disponible, un délai et un taux de perte. Un agent Deep Q-Network (DQN) choisit ensuite, pour chaque paire source-destination, un chemin parmi les $k = 20$ plus courts, et le contrôleur installe les règles de flux correspondantes. Le cycle se répète toutes les 10 secondes et après chaque changement de topologie.
+
+Notre travail s'est déroulé en trois temps. Nous avons d'abord implémenté les cinq modules et les trois dépôts de données décrits dans l'article et dans notre conception, sur un banc d'émulation Mininet \cite{mininet} piloté par un contrôleur Ryu en OpenFlow 1.3 \cite{of13}, avec un simulateur en Python pour le développement. Nous avons ensuite reproduit l'évaluation de l'article sur ses deux topologies (GÉANT à 23 nœuds et un graphe de Barabási-Albert à 48 nœuds), en comparant DRSIR à RSIR et à quatre variantes de l'algorithme de Dijkstra. Enfin, les écarts entre nos mesures et celles de l'article nous ont conduits à analyser plus finement l'agent, ce qui a mené à une amélioration : un codage \emph{one-hot} de l'état, combiné à un démarrage à chaud de l'agent.
+
+Le rapport est organisé comme suit. Le chapitre~\ref{ch:article} rappelle l'article. Le chapitre~\ref{ch:impl} décrit l'implémentation et sa validation. Le chapitre~\ref{ch:topo} présente les topologies et le trafic, le chapitre~\ref{ch:proto} le protocole expérimental. Le chapitre~\ref{ch:res} donne les résultats, que le chapitre~\ref{ch:disc} interprète. Le chapitre~\ref{ch:concl} conclut.
+
+% ------------------------------------------------------------------ 2
+\chapter{Rappel de l'article DRSIR}\label{ch:article}
+
+\section{Problème et contribution}
+
+Les protocoles de routage à état de liens comme OSPF choisissent le plus court chemin selon des poids fixés à l'avance. Ils n'utilisent qu'une information limitée et s'adaptent lentement aux variations du trafic. Les mêmes auteurs avaient proposé RSIR \cite{rsir}, un routage par apprentissage par renforcement tabulaire (Q-learning) placé dans un \enquote{plan de connaissance} au-dessus du contrôleur SDN. RSIR fonctionne, mais une table Q apprend lentement lorsque les espaces d'états et d'actions grandissent.
+
+DRSIR \cite{drsir} remplace la table par un réseau de neurones (DQN \cite{mnih}) et raisonne sur des métriques de chemin plutôt que de lien. L'approche est sans modèle et ne demande aucune donnée étiquetée.
+
+\section{Architecture}
+
+L'architecture comprend cinq modules et trois dépôts de données (figure~\ref{fig:archi}). Le \emph{Topology Module} représente les commutateurs du plan de données. Le \emph{Monitoring Module} découvre la topologie, sous forme de tuples (commutateur, port, voisin, port du voisin), et collecte les statistiques des ports toutes les $t_{mon} = 10$~s. Le \emph{Processing Module} calcule les métriques de chemin. Le \emph{Routing Module} héberge l'agent DQN. L'\emph{Installation Module} installe les règles de flux de façon proactive, c'est-à-dire avant l'arrivée du trafic.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  mod/.style={draw,thick,minimum width=2.55cm,minimum height=1.05cm,align=center,font=\small},
+  repo/.style={draw,minimum width=2.55cm,minimum height=0.85cm,align=center,font=\small,fill=black!5},
+  ar/.style={-{Stealth[length=2mm]},thin},
+  num/.style={circle,draw,inner sep=1pt,font=\scriptsize}]
+\node[mod] (mon) at (0,0) {Monitoring};
+\node[mod] (proc) at (3.6,0) {Processing};
+\node[mod] (rout) at (7.2,0) {Routing\\(agent DQN)};
+\node[mod] (inst) at (10.8,0) {Installation};
+\node[repo] (nd) at (1.8,1.9) {Network Data};
+\node[repo] (ps) at (5.4,1.9) {Path-state Data};
+\node[repo] (rp) at (9.0,1.9) {Routing Paths};
+\node[draw,thick,minimum width=13.4cm,minimum height=0.9cm,font=\small] (topo) at (5.4,-1.85) {Topology Module : commutateurs OpenFlow (plan de données)};
+\draw[ar] (topo.north -| mon) -- node[num,right=2pt]{1} (mon.south);
+\draw[ar] (mon.north) |- (nd.west);
+\draw[ar] (nd.east) -| node[num,pos=0.75,right=2pt]{2} (proc.north);
+\draw[ar] (proc.north) ++(0.4,0) |- (ps.west);
+\draw[ar] (ps.east) -| node[num,pos=0.75,right=2pt]{3} (rout.north);
+\draw[ar] (rout.north) ++(0.4,0) |- (rp.west);
+\draw[ar] (rp.east) -| node[num,pos=0.75,right=2pt]{4} (inst.north);
+\draw[ar] (inst.south) -- node[num,right=2pt]{5} (topo.north -| inst);
+\end{tikzpicture}
+\caption[Architecture de DRSIR]{Architecture de DRSIR : modules, dépôts de données et étapes du cycle (d'après \cite{drsir}).}
+\label{fig:archi}
+\end{figure}
+
+Les métriques de lien sont déduites de deux relevés de compteurs aux instants $t_1$ et $t_2$, séparés de $p$ :
+\begin{equation}
+bw_u = \frac{b_{t_2} - b_{t_1}}{p}, \qquad bw_a = cap - bw_u, \qquad l = \frac{btx_{t_1} - brx_{t_2}}{btx_{t_1}},
+\end{equation}
+où $b$ désigne des octets, $cap$ la capacité du lien, $btx$ et $brx$ les octets émis et reçus aux deux extrémités. Le délai d'un lien $(s_i,s_j)$ est estimé par une sonde LLDP qui parcourt le trajet contrôleur--$s_i$--$s_j$--contrôleur, dont on retranche les délais contrôleur--commutateur, chacun égal à la moitié d'un aller-retour \code{echo} OpenFlow. Pour un chemin $P$, les métriques sont agrégées ainsi :
+\begin{equation}
+bw_P = \min_{i\in P} bw_{a,i}, \qquad d_P = \sum_{i\in P} d_i, \qquad l_P = 1 - \prod_{i\in P}(1-l_i).
+\end{equation}
+
+\section{Formulation par apprentissage par renforcement}
+
+Un état est une paire source-destination, ce qui donne $N(N-1)$ états pour $N$ commutateurs. Une action est le choix d'un chemin parmi les $k = 20$ plus courts chemins sans boucle de la paire. La récompense est un coût à minimiser :
+\begin{equation}
+R = \beta_1 \, \widehat{1/bw_P} + \beta_2\, \widehat{d_P} + \beta_3\, \widehat{l_P}, \qquad \beta_1 = \beta_2 = \beta_3 = 1,
+\label{eq:reward}
+\end{equation}
+où le chapeau désigne une normalisation Min-Max. L'agent utilise deux réseaux identiques, \emph{Online} et \emph{Target}, une mémoire de rejeu et une exploration $\varepsilon$-gloutonne décroissante. Chaque réseau a un neurone d'entrée (l'état codé), une couche cachée de 50 neurones ReLU et $k$ sorties, une valeur Q par chemin. La cible et la perte sont
+\begin{equation}
+Q^{+}(S_t,A_t) = R_t + \gamma \min_a Q_{\text{target}}(S_{t+1},a), \qquad L = \big(Q^{+}(S_t,A_t) - Q(S_t,A_t)\big)^2,
+\end{equation}
+avec un minimum, et non un maximum, puisque la récompense est un coût. L'Algorithme~1 de l'article entraîne l'agent pendant $n$ épisodes de $m$ pas, puis retient pour chaque paire le chemin de valeur Q minimale. Les hyperparamètres publiés sont rappelés au tableau~\ref{tab:hyper}.
+
+\section{Évaluation et résultats annoncés}
+
+Les auteurs évaluent DRSIR par émulation (Mininet 2.2.2, Open vSwitch 2.3.1, contrôleur Ryu) sur une topologie de 23 nœuds inspirée de GÉANT, avec 16 matrices de trafic réelles, et sur une topologie de Barabási-Albert à 48 nœuds, avec 14 matrices générées par TMGen. Le trafic est de l'UDP non régulé produit par iperf3. Les métriques sont le stretch, le délai, la perte et le débit moyens des liens.
+
+L'article annonce que DRSIR réduit le délai moyen des liens de 14~\% par rapport à RSIR sur 23 nœuds et de 24~\% sur 48 nœuds, qu'il réduit aussi la perte, et qu'il fait mieux que les quatre variantes de Dijkstra. Après une panne de lien, les routes sont mises à jour en 7,9~s (23 nœuds) et 9,8~s (48 nœuds), décomposées en $t_{chad} = 1$~s de détection, $t_{lear} = 5{,}3$ ou $7{,}2$~s d'apprentissage et $t_{inst} = 1{,}6$~s d'installation. Ce sont ces affirmations que nous avons cherché à vérifier.
+
+% ------------------------------------------------------------------ 3
+\chapter{Réalisation}\label{ch:impl}
+
+\section{Environnement}
+
+Tout a été réalisé sur une seule machine, sans machine virtuelle. Le tableau~\ref{tab:env} compare notre environnement à celui des auteurs. Ryu n'est plus maintenu et ne fonctionne pas avec les versions récentes de Python ; nous l'avons isolé dans un environnement Python 3.9 avec des versions figées, sans modifier son code. TensorFlow 2.2, utilisé par les auteurs, n'existe pas pour Python 3.12 : l'agent est écrit avec PyTorch, avec la même initialisation (Glorot uniforme), la même activation et le même optimiseur (Adam).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Environnement matériel et logiciel.}
+\label{tab:env}
+\begin{tabular}{lll}
+\toprule
+ & Article \cite{drsir} & Notre banc \\
+\midrule
+Machine & VM, Core i5-4690, 8 et 10 Go & Ryzen 5 5600H, 30 Go, sans VM \\
+Système & Ubuntu 14.04 / 16.04 & Kali Linux 2026.1 \\
+Plan de données & Mininet 2.2.2 \cite{mininet}, OVS 2.3.1 & Mininet 2.3.0, OVS 4.0 \\
+Contrôleur & Ryu, Python 3.5 & Ryu 4.34, Python 3.9 \\
+Agent & TensorFlow 2.2 & PyTorch (CPU), Python 3.12 \\
+Trafic & iperf3, UDP & générateur UDP maison (\code{udpgen}) \\
+Dépôts & CSV et JSON & JSON et CSV, série temporelle SQLite \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Architecture logicielle}
+
+Le système tourne en quatre processus (figure~\ref{fig:proc}). Le plan de données est le seul processus qui demande les droits root : il crée la topologie Mininet, impose les capacités des liens avec \code{tc}, lance le trafic et expose une petite interface locale (127.0.0.1:8051, protégée par un jeton) qui n'accepte qu'une liste fixe d'actions, comme mettre un lien en panne. Le contrôleur Ryu porte le Monitoring Module et l'Installation Module. Le Processing Module et le Routing Module forment un processus séparé, dit de connaissance. Cette séparation est nécessaire : Ryu repose sur une boucle d'événements coopérative (eventlet), et une seconde d'entraînement dans ce processus bloquerait le contrôleur et fausserait les mesures de délai. Un tableau de bord web (FastAPI) affiche l'état du réseau en direct.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  p/.style={draw,thick,minimum width=3.4cm,minimum height=1.5cm,align=center,font=\small},
+  ar/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]},thin}]
+\node[p] (dp) at (0,0) {Plan de données\\ \footnotesize Mininet + OVS, \code{udpgen}\\ \footnotesize (root)};
+\node[p] (ryu) at (5.1,0) {Contrôleur Ryu\\ \footnotesize Monitoring, Installation\\ \footnotesize (Python 3.9)};
+\node[p] (kn) at (10.2,0) {Processus de\\connaissance \\ \footnotesize Processing, Routing};
+\node[p] (db) at (5.1,-2.6) {Tableau de bord\\ \footnotesize FastAPI, 127.0.0.1:8050};
+\node[draw,dashed,minimum width=3.4cm,minimum height=1.0cm,font=\small,align=center] (rep) at (10.2,-2.6) {Dépôts de données\\ \footnotesize JSON, CSV, SQLite};
+\draw[ar] (dp) -- node[above,font=\scriptsize]{OpenFlow} (ryu);
+\draw[ar] (ryu.south east) -- (rep.north west);
+\draw[ar] (kn) -- (rep);
+\draw[ar] (db) -- (rep);
+\draw[ar] (db.west) -| node[pos=0.25,below,font=\footnotesize]{actions autorisées} (dp.south);
+\end{tikzpicture}
+\caption[Processus du prototype]{Processus du prototype et leurs échanges.}
+\label{fig:proc}
+\end{figure}
+
+Comme dans l'article, les modules ne s'appellent pas directement : ils communiquent par les trois dépôts, que nous écrivons de façon atomique (fichier temporaire puis renommage) parce qu'ils sont lus par plusieurs processus. Un lanceur démarre et arrête l'ensemble en une commande.
+
+\section{Monitoring et mesures}
+
+La découverte utilise nos propres trames LLDP, envoyées par \emph{packet-out} sur chaque port et portant un horodatage ; une même sonde donne le tuple du lien et le délai $d_{lldp}$. Une panne est signalée immédiatement par le message OpenFlow \emph{PortStatus} ; une scrutation à 1~s sert seulement de filet de sécurité. Pour estimer les délais, nous prenons le minimum de trois \code{echo} et de trois tournées LLDP espacées : avec une mesure unique en rafale, les \code{echo} attendaient derrière les messages LLDP et le délai des liens était sous-estimé de 0,2 à 1,7~ms.
+
+\paragraph{Mesure de la perte.} La validation (section~\ref{sec:valid}) a montré que la formule de perte de l'article, appliquée aux compteurs des ports, ne voit rien sur Mininet. Les paquets sont jetés dans la file d'attente du lien \emph{avant} d'être comptés par le port émetteur, si bien que $btx$ et $brx$ restent égaux. Sur un lien saturé dont la perte réelle était de 51,3~\%, la formule donnait 0,0~\%. Nous prenons donc $btx$ sur les compteurs d'octets des règles de flux qui sortent vers ce port, comptés avant la file : la même formule donne alors 51,5~\%. Pour que ces compteurs restent cohérents quand une route change en cours d'intervalle, ils sont aussi relevés juste avant chaque installation (nous appelons ce relevé $t_{snap}$).
+
+\section{Agent et algorithmes de comparaison}
+
+L'agent suit l'Algorithme~1 ligne par ligne. Plusieurs points ne sont pas précisés dans l'article ; nous les avons fixés en lisant le code publié par les auteurs \cite{code}, et ils sont tous configurables (tableau~\ref{tab:hyper}). Trois écarts entre l'article et ce code méritent d'être signalés. Le texte de l'équation~8 dit que l'agent exploite lorsque $x < \varepsilon$, ce qui contredit $\varepsilon_{max} = 1$ en début d'apprentissage ; le code, comme notre conception, explore avec la probabilité $\varepsilon$, et nous suivons cette règle. Dans le code, le réseau Target n'est jamais mis à jour, car la fonction de synchronisation modifie une liste que le modèle ne lit pas ; nous implémentons la synchronisation de l'Algorithme~1 et gardons le comportement des auteurs en option. Enfin, la récompense du code est $1 + n(1/bw_P) + n(d_P) + n(l_P)$, où $n$ est une normalisation Min-Max \emph{par paire}, sur ses 20 chemins, vers $[0, 100]$.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Hyperparamètres de l'agent DQN.}
+\label{tab:hyper}
+\begin{tabular}{lll}
+\toprule
+Paramètre & Valeur & Source \\
+\midrule
+Couches cachées, neurones, activation & 1, 50, ReLU & article \\
+Facteur d'actualisation $\gamma$ & 0,1 & article \\
+Démarrage de l'entraînement ($rss$) & 400 pas & article \\
+Taille du mini-lot & 15 & article \\
+Synchronisation du Target ($t_{up}$) & 100 pas & article \\
+$\varepsilon_{max}$, décrément, plancher & 1 ; 1/400 ; 0,05 & article, code \\
+Optimiseur, taux d'apprentissage & Adam \cite{adam}, 0,01 & code \\
+Initialisation & Glorot uniforme \cite{glorot} & article \\
+Mémoire de rejeu & 100\,000 transitions & code \\
+Épisodes $\times$ pas par cycle & 40 $\times$ 30 (23 nœuds), 50 $\times$ 30 (48 nœuds) & code \\
+Nombre de chemins candidats $k$ & 20 (algorithme de Yen \cite{yen}) & article \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+RSIR est implémenté comme dans l'article de comparaison, avec des métriques de chemin : une table Q sur les mêmes états, actions et récompense, avec $\alpha = 0{,}98$, $\gamma = 0{,}1$ et 800 épisodes (23 nœuds) ou 2\,500 (48 nœuds), d'après le code des auteurs. Les variantes de Dijkstra pondèrent chaque lien par son délai, sa perte, l'inverse de sa bande disponible, ou une combinaison des trois (équation~9 de l'article). Dijkstra en nombre de sauts sert de référence pour le stretch et fournit les routes de démarrage.
+
+\section{Simulateur}
+
+Nous avons écrit un second plan de données, en Python pur, qui remplace Mininet et les deux applications Ryu tout en produisant exactement les mêmes dépôts. C'est un modèle fluide : à chaque intervalle, chaque flux offre son débit, multiplié par un facteur aléatoire log-normal (coefficient de variation 0,3) pour représenter les rafales ; sur un lien surchargé, chaque flux garde la fraction $\min(1, C/A)$ de son débit, où $C$ est la capacité et $A$ le débit arrivant ; le délai de file suit une loi M/M/1 bornée par une file de 1\,000 paquets. Le simulateur ne demande pas les droits root. Il a servi au développement, aux 74 tests automatiques, aux balayages longs et de secours pour la démonstration. Ses résultats sont toujours marqués \enquote{SIMULÉ} et ne sont jamais mélangés à ceux de Mininet.
+
+\section{Validation du banc}\label{sec:valid}
+
+Avant toute expérience, nous avons validé les mesures sur une petite topologie de test, \code{debug8}, conçue pour cela : un anneau de huit commutateurs et quatre cordes, avec des capacités (2 à 10~Mbit/s) et des délais (2, 5 ou 10~ms) connus. Les vérifications sont les suivantes.
+
+\begin{itemize}
+\item La découverte retrouve les 24 liens orientés, sans lien manquant ni en trop, et toutes les paires d'hôtes se joignent.
+\item Les délais mesurés des 24 liens sont à moins de 1~ms des délais configurés (erreur moyenne 0,25~ms, figure~\ref{fig:delay}).
+\item Sur un lien chargé, le débit mesuré est de 5,145~Mbit/s pour 5,143~Mbit/s envoyés.
+\item Sur un lien saturé, la perte mesurée par les compteurs des règles est de 51,5~\% pour 51,3~\% mesurés par les récepteurs, alors que la formule des ports donne 0~\%.
+\item Les règles installées sont bien visibles dans les tables des commutateurs (\code{ovs-ofctl dump-flows}).
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{fig/delay_validation.pdf}
+\caption[Validation des délais sur \code{debug8}]{Délai mesuré par le contrôleur contre délai configuré, pour les 24 liens orientés de \code{debug8}.}
+\label{fig:delay}
+\end{figure}
+
+Nous avons aussi ajouté une mesure de bout en bout indépendante du contrôleur. Chaque paquet UDP porte un numéro de séquence et un horodatage ; les émetteurs comptent les paquets envoyés, les récepteurs les paquets reçus et leur délai. La perte de bout en bout vaut $1 - \text{reçus}/\text{émis}$ sur tous les flux, si bien qu'un flux qui ne reçoit rien compte pour 100~\%. C'est notre vérité terrain : quand la perte vue par le contrôleur et celle des récepteurs divergent, c'est la seconde qui fait foi.
+
+% ------------------------------------------------------------------ 4
+\chapter{Topologies et trafic}\label{ch:topo}
+
+\section{Topologies}
+
+Nous utilisons les deux topologies de l'article, reprises du dépôt des auteurs, et la topologie de test \code{debug8} (figure~\ref{fig:topos}, tableau~\ref{tab:topos}). Chaque commutateur porte un hôte qui émet et reçoit du trafic.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/topologies.pdf}
+\caption[Topologies]{Topologies. Pour GÉANT, trait épais : 100~Mbit/s, trait fin : 25~Mbit/s, pointillés : 1,55~Mbit/s. Pour BA-48, la taille des nœuds suit leur degré.}
+\label{fig:topos}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Caractéristiques des topologies.}
+\label{tab:topos}
+\begin{tabularx}{\textwidth}{lccX}
+\toprule
+Topologie & Nœuds / liens & Paires & Capacités et remarques \\
+\midrule
+\code{debug8} & 8 / 12 & 56 & 2 à 10~Mbit/s, délais 2 à 10~ms ; validation uniquement \\
+GÉANT & 23 / 37 & 506 & réseau GÉANT de 2004 \cite{totem}, capacités réelles divisées par 100 : 19 liens à 100~Mbit/s, 14 à 25~Mbit/s, 4 à 1,55~Mbit/s \\
+BA-48 & 48 / 92 & 2\,256 & graphe de Barabási-Albert \cite{ba} ($m = 2$), liens à 100~Mbit/s, ramenés à 10~Mbit/s sur Mininet ; nœud 1 de degré 20 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Deux points diffèrent du texte de l'article. L'article annonce 60 liens pour la topologie à 48 nœuds, mais le graphe publié en a 92, ce qui est le nombre exact d'arêtes d'un graphe de Barabási-Albert à 48 nœuds avec $m = 2$ ; nous avons gardé le graphe publié. L'article donne aussi pour GÉANT une répartition des capacités de 50~\%, 40~\% et 1~\%, qui ne fait pas 100~\% ; le dépôt donne 19, 14 et 4 liens, soit 51~\%, 38~\% et 11~\%.
+
+Sur Mininet, BA-48 tourne à l'échelle 0,1 : capacités et trafic sont multipliés ensemble par 0,1, ce qui conserve les taux d'utilisation. Nous avons vérifié que notre générateur reste exact jusqu'à 1,7~Gbit/s et que la perte moyenne des liens ne dépend pas de l'échelle entre 0,05 et 0,2.
+
+\section{Matrices de trafic}
+
+Pour GÉANT, les 16 matrices de l'article ne figurent pas dans le dépôt des auteurs. Nous les avons retrouvées dans le jeu de données public TOTEM \cite{totem} : ce sont les créneaux du 2 janvier 2005, avec un décalage de 12 heures, et leurs totaux coïncident avec ceux imprimés sous la figure~4 de l'article à $7 \cdot 10^{-6}$ près. Pour BA-48, nous utilisons les 14 matrices générées par les auteurs avec TMGen. Une matrice correspond à une heure de la journée.
+
+\section{Calibrage de la charge}
+
+La façon dont les auteurs mettent les matrices à l'échelle n'est pas cohérente entre les deux topologies. Pour GÉANT, capacités et trafic sont divisés par 100. Pour BA-48, le même commentaire \enquote{/100} figure dans le script, mais la division n'est pas appliquée : 5,6 à 8,5~Gbit/s de trafic sont envoyés sur des liens à 100~Mbit/s. Sous un routage par plus court chemin, GÉANT ne dépasse alors jamais 77~\% d'utilisation sur aucun lien, alors que BA-48 a 58 à 90 liens orientés sur 184 au-delà de 100~\%, jusqu'à 5,8 fois leur capacité (figure~\ref{fig:calib}). Les deux topologies ne sont pas dans le même régime, et ni l'une ni l'autre ne teste vraiment le routage : dans la première, presque tout chemin convient ; dans la seconde, tout est saturé.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig/calibration.pdf}
+\caption[Calibrage de la charge]{Utilisation du lien le plus chargé, heure par heure, sous routage en nombre de sauts, avec les facteurs des auteurs et avec notre règle commune.}
+\label{fig:calib}
+\end{figure}
+
+Nous avons donc adopté une règle unique, fixée avant toute mesure en boucle fermée : le trafic est multiplié par un facteur tel qu'à l'heure la plus chargée de la journée, le lien le plus chargé sous routage en nombre de sauts soit exactement à 100~\% de sa capacité. Le facteur vaut 1,30 fois celui des auteurs pour GÉANT et 0,171 fois pour BA-48. Il faut garder en tête que les conclusions dépendent de ce choix : avec une cible plus haute, le plus court chemin saturerait et l'équilibrage de charge aurait davantage à gagner. C'est pourquoi nous avons aussi fait varier la charge (section~\ref{sec:sweep}).
+
+% ------------------------------------------------------------------ 5
+\chapter{Protocole expérimental}\label{ch:proto}
+
+\section{Algorithmes comparés}
+
+Le tableau~\ref{tab:algos} liste les huit algorithmes. Les deux variantes marquées d'un astérisque sont nos propositions ; elles sont motivées par l'analyse de la section~\ref{sec:collapse}. Dans la variante one-hot, chaque paire active sa propre entrée du réseau, qui en compte donc $N(N-1)$ ; elle demande plus d'entraînement, 200 épisodes par cycle au lieu de 40 ou 50. Dans la variante à démarrage à chaud, les poids du réseau Online sont conservés d'un cycle à l'autre au lieu d'être réinitialisés.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Algorithmes comparés (* : hors article).}
+\label{tab:algos}
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Algorithme & Famille & Principe \\
+\midrule
+DRSIR & DQN & agent des auteurs : 1 neurone d'entrée (indice de la paire), réinitialisé à chaque cycle \\
+DRSIR one-hot* & DQN & une entrée par paire, 200 épisodes par cycle \\
+DRSIR one-hot + chaud* & DQN & comme ci-dessus, poids conservés entre les cycles \\
+RSIR & Q-learning & table Q, mêmes états, actions et récompense que DRSIR \\
+Dijkstra\_delay & plus court chemin & poids = délai du lien \\
+Dijkstra\_loss & plus court chemin & poids = taux de perte du lien \\
+Dijkstra\_bw & plus court chemin & poids = $1/bw_a$ \\
+Dijkstra\_comp & plus court chemin & poids combinant $1/bw_a$, délai et perte (éq.~9 de l'article) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tous les algorithmes sont recalculés à chaque cycle de 10~s à partir des mêmes métriques mesurées, et soumis au même trafic.
+
+\section{Métriques}
+
+Nous reprenons les quatre métriques de l'article, calculées du point de vue du contrôleur et moyennées sur les liens orientés et les cycles mesurés : le \emph{stretch} (nombre de sauts du chemin divisé par celui du plus court chemin), le délai moyen des liens, la perte moyenne des liens et le débit moyen des liens. Un débit moyen plus bas signifie que le trafic est réparti sur des liens moins chargés.
+
+Nous y ajoutons quatre mesures. La perte et le délai \emph{de bout en bout}, mesurés aux récepteurs, servent de vérité terrain. Le nombre de \emph{routes changées} par cycle mesure la stabilité du routage. Le temps de réaction à une panne est décomposé en détection ($t_{chad}$), recalcul des $k$ chemins ($t_{proc}$, que l'article ne sépare pas), apprentissage ($t_{lear}$), relevé des compteurs ($t_{snap}$) et installation ($t_{inst}$, qui inclut $t_{snap}$). Enfin, nous relevons l'occupation CPU et mémoire de l'agent, comme la figure~6 de l'article.
+
+\section{Campagnes}
+
+Les expériences sont organisées en campagnes reprenables, avec des graines fixées et la configuration complète enregistrée avec chaque exécution (tableau~\ref{tab:campagnes}). Une \emph{unité} est une exécution d'un algorithme sur une matrice : deux cycles de préchauffage, puis $n$ cycles mesurés de 10~s. Les pannes sont déclenchées juste après un cycle, sur des liens qui ne déconnectent pas le réseau.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Campagnes réalisées.}
+\label{tab:campagnes}
+\begin{tabularx}{\textwidth}{lllX}
+\toprule
+Campagne & Banc & Unités & Contenu \\
+\midrule
+Standard v1 & Mininet & 88 & 6 heures par topologie, 7 algorithmes, 10 cycles mesurés, 5 pannes par cas ; agent et calibrage initiaux \\
+Standard v2 & Mininet & 88 + 12 & même plan après corrections (agent conforme au code des auteurs, calibrage commun, relevé avant installation), puis la variante à démarrage à chaud ; 3~h~32 \\
+Réactions & Mininet & 4 & 5 pannes et 5 rétablissements, DRSIR et RSIR, machine au repos \\
+Balayage de charge & simulateur & 128 & heure de pointe à 0,5$\times$, 1$\times$, 1,5$\times$ et 2$\times$ ; 3 graines pour les agents \\
+Confirmation & Mininet & 4 & un point du balayage (BA-48, 1,5$\times$), 4 algorithmes \\
+Complète & simulateur & 244 & toutes les matrices, 28 cycles (GÉANT) et 38 (BA-48) comme chez les auteurs, 10 pannes par cas \\
+Fig.~2 & simulateur & 10 rép. & balayage des hyperparamètres, 200 épisodes de 30 pas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les six heures de la campagne standard couvrent la journée : 0~h, 5~h, 8~h, 11~h, 15~h et 21~h pour GÉANT ; 0~h, 5~h, 9~h, 11~h, 16~h et 20~h pour BA-48. Une campagne complète sur Mininet aurait demandé environ 22~h ; nous l'avons faite sur le simulateur, en vérifiant sur Mininet un point de comparaison.
+
+% ------------------------------------------------------------------ 6
+\chapter{Résultats}\label{ch:res}
+
+\section{Réglage des hyperparamètres}
+
+Nous avons d'abord reproduit la figure~2 de l'article : coût par épisode sur 200 épisodes de 30 pas, en faisant varier un paramètre à la fois, sur un état de GÉANT à 11~h produit par le simulateur (figure~\ref{fig:sweep}). Les tendances de l'article se retrouvent : le coût baisse puis se stabilise vers l'épisode 60, une seule couche cachée converge le plus vite (1,35~s jusqu'à l'épisode 60, contre 1,65, 1,99 et 2,33~s pour deux, trois et quatre couches), et $\gamma = 0{,}1$ est légèrement meilleur. Les autres paramètres changent peu le résultat. La section suivante explique pourquoi.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{fig/sweep_fig2_scalar.png}
+\caption[Reproduction de la figure~2 de l'article]{Reproduction de la figure~2 de l'article (codage de l'état de l'article, GÉANT, 10 répétitions, simulateur).}
+\label{fig:sweep}
+\end{figure}
+
+\section{Comportement de l'agent}\label{sec:collapse}
+
+La campagne v1 a donné un résultat inattendu : sur GÉANT, DRSIR avait le délai le plus élevé de tous les algorithmes. Pour en comprendre la raison, nous avons examiné les chemins que l'agent choisit.
+
+Le problème de DRSIR possède une propriété utile : l'état suivant ne dépend pas de l'action. Dans le code des auteurs, la paire suivante est donnée par un parcours fixe des indices, quel que soit le chemin choisi. Le problème est donc un bandit contextuel, et la meilleure action de chaque paire est simplement le chemin de coût immédiat minimal. On peut ainsi calculer la politique optimale exactement et mesurer le \emph{surcoût} de chaque agent, c'est-à-dire le coût moyen du chemin qu'il choisit moins le coût minimal de la paire.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/dqn_collapse.png}
+\caption[Chemins choisis et surcoût de l'agent]{Indice du chemin choisi sur les 506 paires et surcoût moyen, sur un état mesuré sur Mininet (GÉANT, 11~h), 10 graines par variante.}
+\label{fig:collapse}
+\end{figure}
+
+La figure~\ref{fig:collapse} et le tableau~\ref{tab:collapse} montrent le résultat. Avec un seul neurone d'entrée, l'agent donne presque le même indice de chemin à toutes les paires : dans chaque exécution, 50 à 100~\% des paires reçoivent le même indice, et cet indice change d'une graine à l'autre. Cela reste vrai avec l'agent exactement conforme au code des auteurs. L'agent fait mieux qu'un choix aléatoire, mais presque jamais mieux que le meilleur indice fixe, c'est-à-dire la règle triviale \enquote{prendre le chemin numéro $i$ pour toutes les paires} avec le meilleur $i$. Le codage one-hot bat ce meilleur indice fixe dans 10 exécutions sur 10, sur les trois états testés.
+
+\begin{table}[!htbp]
+\centering\small
+\caption[Surcoût de l'agent par rapport à l'optimum]{Surcoût moyen par paire par rapport à l'optimum (moyenne de 10 graines ; plus bas est meilleur).}
+\label{tab:collapse}
+\begin{tabular}{lcccccc}
+\toprule
+État & Aléatoire & Meilleur indice fixe & DRSIR & DRSIR, bogue Target & One-hot \\
+\midrule
+Mininet, GÉANT & 61,9 & 35,6 & 42,0 & 48,7 & \textbf{7,4} \\
+Mininet, BA-48 & 127,5 & 92,6 & 110,7 & 106,4 & \textbf{67,6} \\
+Simulateur, GÉANT & 47,3 & 25,8 & 37,7 & 35,0 & \textbf{6,6} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'écart-type des valeurs Q d'une paire à l'autre est de 8 à 31 pour l'agent scalaire sur GÉANT, alors que celui des coûts qu'il devrait apprendre est de 70 à 94 : le réseau ne parvient pas à représenter un choix différent pour chaque paire. Le bogue du réseau Target change peu de chose, ce qui s'explique par la faible valeur de $\gamma$.
+
+\section{Campagne standard sur Mininet}
+
+Le tableau~\ref{tab:v2} donne les résultats de la campagne v2, moyennés sur les six heures, et la figure~\ref{fig:summary} en reprend la perte et le délai de bout en bout. Les figures~\ref{fig:dayg} et~\ref{fig:dayb} montrent l'évolution des quatre métriques de l'article au cours de la journée, dans la disposition des figures~4 et~5 de l'article.
+
+\begin{table}[!htbp]
+\centering\small
+\caption[Campagne standard v2 sur Mininet]{Campagne standard v2 sur Mininet, moyenne des six heures. Les quatre premières colonnes sont les métriques de l'article (vue du contrôleur) ; perte et délai e2e sont mesurés aux récepteurs.}
+\label{tab:v2}
+\setlength{\tabcolsep}{3.6pt}\footnotesize
+\begin{tabular}{llccccccc}
+\toprule
+ & Algorithme & Stretch & Délai liens & Perte liens & Débit liens & Perte e2e & Délai e2e & Routes \\
+ & & & (ms) & (\%) & (Mbit/s) & (\%) & (ms) & changées \\
+\midrule
+\multirow{8}{*}{\rotatebox{90}{GÉANT}}
+ & DRSIR & 1,57 & 42,54 & 0,81 & 4,80 & 1,28 & 41,3 & 383 \\
+ & DRSIR one-hot* & 1,41 & 1,40 & 0,48 & 4,52 & 0,02 & 2,0 & 347 \\
+ & DRSIR one-hot + chaud* & 1,83 & 0,90 & 0,56 & 5,69 & 0,01 & 1,8 & 285 \\
+ & RSIR & 1,77 & 0,42 & 0,77 & 5,66 & 0,10 & 5,5 & 452 \\
+ & Dijkstra\_delay & 1,19 & 7,37 & 1,02 & 4,06 & 0,28 & 12,4 & 154 \\
+ & Dijkstra\_loss & 1,39 & 1,79 & 1,24 & 4,35 & 3,41 & 41,1 & 347 \\
+ & Dijkstra\_bw & 1,07 & 0,05 & 0,41 & 3,50 & 0,00 & 0,2 & 160 \\
+ & Dijkstra\_comp & 1,63 & 0,57 & 0,98 & 5,24 & 0,30 & 9,5 & 413 \\
+\midrule
+\multirow{8}{*}{\rotatebox{90}{BA-48}}
+ & DRSIR & 1,45 & 7,52 & 0,94 & 2,37 & 1,34 & 90,0 & 1\,978 \\
+ & DRSIR one-hot* & 1,33 & 1,86 & 0,77 & 2,30 & 0,68 & 30,7 & 1\,680 \\
+ & DRSIR one-hot + chaud* & 1,35 & 0,55 & 0,60 & 2,35 & 0,19 & 14,0 & 916 \\
+ & RSIR & 1,54 & 9,65 & 2,85 & 2,48 & 5,59 & 179,5 & 2\,127 \\
+ & Dijkstra\_delay & 1,31 & 13,75 & 1,92 & 2,12 & 8,81 & 248,2 & 1\,160 \\
+ & Dijkstra\_loss & 1,42 & 15,61 & 5,26 & 2,10 & 11,87 & 351,5 & 2\,015 \\
+ & Dijkstra\_bw & 1,00 & 0,36 & 0,68 & 1,80 & 0,00 & 0,3 & 509 \\
+ & Dijkstra\_comp & 1,85 & 29,24 & 6,94 & 2,06 & 31,25 & 619,2 & 2\,175 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig/summary_v2.pdf}
+\caption[Perte et délai de bout en bout (v2, Mininet)]{Perte et délai de bout en bout, campagne v2 sur Mininet (moyenne des six heures, échelle logarithmique).}
+\label{fig:summary}
+\end{figure}
+
+\paragraph{GÉANT.} DRSIR a le délai de bout en bout le plus élevé (41~ms) et la deuxième perte la plus forte (1,28~\%, après Dijkstra\_loss) ; son délai moyen des liens est de 42,5~ms, contre 0,05 à 7,4~ms pour les autres. C'est l'inverse de l'article, qui annonce un délai 14~\% plus bas que RSIR. La cause est celle de la section~\ref{sec:collapse} : l'indice de chemin commun à toutes les paires fait passer du trafic par des chemins inadaptés. Lors de la campagne v1, nous avions vérifié qu'une partie de ce trafic empruntait un lien à 1,55~Mbit/s. Le codage one-hot ramène la perte à 0,02~\% et le délai à 2~ms. Dijkstra\_bw ne perd rien et garde des chemins presque les plus courts (stretch 1,07).
+
+\paragraph{BA-48.} DRSIR a un délai moyen des liens 22~\% plus bas que RSIR (l'article annonce 24~\%) et une perte de bout en bout quatre fois plus faible : sur cette topologie, le sens de l'article est retrouvé. Les trois versions de DRSIR font aussi mieux que Dijkstra\_delay, Dijkstra\_loss et Dijkstra\_comp. La version one-hot avec démarrage à chaud est la meilleure des trois, avec 0,19~\% de perte et 14~ms de délai. En revanche, Dijkstra\_bw fait mieux que tous les autres, avec une perte nulle à la précision de la mesure.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.93\textwidth]{fig/day_geant.png}
+\caption[GÉANT : métriques au cours de la journée]{GÉANT, campagne v2 sur Mininet : métriques de l'article au cours de la journée.}
+\label{fig:dayg}
+\vspace{10pt}
+\includegraphics[width=0.93\textwidth]{fig/day_ba48.png}
+\caption[BA-48 : métriques au cours de la journée]{BA-48, campagne v2 sur Mininet : métriques de l'article au cours de la journée.}
+\label{fig:dayb}
+\end{figure}
+
+Nous avons vérifié que ce résultat de Dijkstra\_bw n'est pas un artefact. Son poids est bien $1/bw_a$, et non $bw_a$. Avec les compteurs exacts des émetteurs à 11~h, il délivre 1\,187\,737 paquets sur 1\,187\,737 émis sur GÉANT, et 1\,342\,674 sur 1\,342\,772 sur BA-48.
+
+\section{Stabilité des routes et biais de mesure}
+
+La figure~\ref{fig:churn} donne le nombre moyen de paires dont la route change à chaque cycle. Les agents scalaires changent la route de 76 à 88~\% des paires toutes les 10~s, RSIR presque toutes. Deux causes s'additionnent. La première est le hasard de l'entraînement : sur un même état du réseau, changer seulement la graine modifie le choix de l'agent des auteurs pour 93~\% des paires, puisque l'indice dominant dépend de la graine. La seconde est commune à tous les algorithmes sensibles à la charge : les routes déplacent la charge, la charge modifie les coûts, et les coûts modifient les routes. Même Dijkstra\_delay, qui ne contient aucun hasard, change 465 routes sur 506 dans le simulateur. Le démarrage à chaud réduit nettement ce phénomène sur BA-48 : 916 paires changées au lieu de 1\,680 pour le one-hot sans démarrage à chaud.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig/churn.pdf}
+\caption[Routes changées par cycle]{Part des paires dont la route change à chaque cycle (campagne v2, Mininet).}
+\label{fig:churn}
+\end{figure}
+
+Ces changements avaient un effet sur la mesure elle-même. Une règle qui change de port en cours d'intervalle compte tous ses octets sur son nouveau port, ce qui fait apparaître une perte fictive. En v1, le contrôleur voyait jusqu'à 5,4~\% de perte sur GÉANT pour le one-hot, alors que les récepteurs mesuraient 0,01~\%. Or cette perte entre dans la récompense : sur les états de GÉANT, retirer le terme de perte change le chemin optimal de 10 à 44~\% des paires. La normalisation Min-Max par paire amplifie le phénomène, puisqu'un faible écart de perte entre deux chemins est étiré sur $[0, 100]$. Le relevé des compteurs juste avant chaque installation corrige ce biais : sur GÉANT, la perte vue du contrôleur est passée de 5,92~\% à 0,54~\% pour 0,01 à 0,06~\% aux récepteurs, au prix de 73~ms de relevé.
+
+\section{Effet de la charge}\label{sec:sweep}
+
+Puisque nos conclusions dépendent du calibrage, nous avons rejoué l'heure de pointe à 0,5, 1, 1,5 et 2 fois le niveau de référence, sur le simulateur, avec trois graines pour les agents (figure~\ref{fig:load}, tableau~\ref{tab:load}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/load_loss.png}
+\caption[Perte selon la charge]{Perte de bout en bout selon la charge (simulateur ; bande : min--max sur trois graines).}
+\label{fig:load}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption[Perte selon la charge]{Perte de bout en bout (\%) selon la charge, simulateur. La dernière ligne de chaque bloc rappelle la mesure sur Mininet au point 1,5$\times$.}
+\label{tab:load}
+\begin{tabular}{llcccc}
+\toprule
+ & Algorithme & 0,5$\times$ & 1$\times$ & 1,5$\times$ & 2$\times$ \\
+\midrule
+\multirow{4}{*}{GÉANT (9~h)}
+ & DRSIR & 3,2 & 3,8 & 4,5 & 8,2 \\
+ & DRSIR one-hot + chaud* & 0,05 & 0,1 & 2,0 & 5,9 \\
+ & RSIR & 0,0 & 0,0 & 2,6 & 8,2 \\
+ & Dijkstra\_bw & 0,0 & 0,0 & 1,0 & 4,3 \\
+\midrule
+\multirow{6}{*}{BA-48 (10~h)}
+ & DRSIR & 0,0 & 6,0 & 15,1 & 22,7 \\
+ & DRSIR one-hot + chaud* & 0,0 & 0,02 & 1,9 & 8,4 \\
+ & RSIR & 0,6 & 11,1 & 30,2 & 43,0 \\
+ & Dijkstra\_bw & 0,0 & 1,6 & 16,9 & 35,6 \\
+ & Dijkstra\_loss & 0,0 & 0,03 & 6,2 & 19,8 \\
+ \cmidrule{2-6}
+ & \multicolumn{5}{l}{\footnotesize Mininet, 1,5$\times$ : one-hot + chaud 2,16 ; RSIR 17,73 ;} \\
+ & \multicolumn{5}{l}{\footnotesize Dijkstra\_bw 0,81 ; Dijkstra\_loss 21,78} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sur BA-48, DRSIR fait mieux que RSIR à toutes les charges à partir de 1$\times$, avec une perte environ deux fois moindre, et la variante one-hot avec démarrage à chaud perd le moins dans le simulateur. Sur GÉANT, DRSIR perd déjà 3~\% à demi-charge : ses chemins sont deux fois plus longs que nécessaire (stretch 2,0), ce qui coûte même quand le réseau est peu chargé.
+
+Le point à 1,5$\times$ sur BA-48 a été rejoué sur Mininet, et il nuance ce résultat. Les agents se comportent de la même façon sur les deux bancs (one-hot avec démarrage à chaud : 2,16~\% sur Mininet, 1,87~\% simulé), mais pas les Dijkstra sensibles à la charge. Dans le simulateur, Dijkstra\_bw oscille : toutes les paires se déplacent en même temps vers les liens les moins chargés du cycle précédent (1\,867 routes changées par cycle) et il perd 16,9~\%. Sur Mininet, il change 838 routes et ne perd que 0,81~\%, ce qui en fait le meilleur. Le classement des variantes de Dijkstra donné par le simulateur n'est donc pas fiable, alors que celui des agents entre eux est confirmé sur ce point.
+
+\section{Campagne complète sur le simulateur}
+
+Le tableau~\ref{tab:full} résume la campagne complète, menée sur toutes les matrices avec les durées de l'article. Elle confirme les tendances précédentes : sur BA-48, DRSIR fait mieux que RSIR et la variante one-hot avec démarrage à chaud est la meilleure ; sur GÉANT, DRSIR est l'avant-dernier. Les valeurs absolues diffèrent de Mininet, parce que le modèle fluide produit des files beaucoup plus longues, et le classement des Dijkstra est à lire avec la réserve de la section~\ref{sec:sweep}.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Campagne complète sur le simulateur, moyenne de toutes les heures.}
+\label{tab:full}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{GÉANT} & \multicolumn{3}{c}{BA-48} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Algorithme & Perte e2e & Délai e2e & Stretch & Perte e2e & Délai e2e & Stretch \\
+ & (\%) & (ms) & & (\%) & (ms) & \\
+\midrule
+DRSIR & 3,29 & 230 & 2,01 & 2,51 & 169 & 1,59 \\
+DRSIR one-hot* & 0,49 & 72 & 1,79 & 1,18 & 74 & 1,50 \\
+DRSIR one-hot + chaud* & 0,18 & 26 & 2,17 & 0,00 & 2,0 & 1,29 \\
+RSIR & 0,11 & 20 & 1,78 & 8,70 & 476 & 1,56 \\
+Dijkstra\_delay & 6,31 & 141 & 1,72 & 45,45 & 1\,460 & 2,03 \\
+Dijkstra\_loss & 0,06 & 21 & 1,00 & 0,01 & 8,8 & 1,00 \\
+Dijkstra\_bw & 0,02 & 12 & 1,08 & 0,64 & 64 & 1,04 \\
+Dijkstra\_comp & 0,03 & 16 & 1,11 & 23,73 & 654 & 1,48 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Temps de réaction}
+
+Le tableau~\ref{tab:react} et la figure~\ref{fig:react} donnent les temps de réaction mesurés sur Mininet, machine au repos, sur cinq pannes et cinq rétablissements par cas.
+
+\begin{table}[!htbp]
+\centering\small
+\caption[Temps de réaction sur Mininet]{Temps de réaction à une panne de lien sur Mininet (secondes). $t_{inst}$ inclut $t_{snap}$ ; le total inclut aussi le délai de lecture du dépôt de routes.}
+\label{tab:react}
+\begin{tabular}{llccccccc}
+\toprule
+Topologie & Agent & $t_{chad}$ & $t_{proc}$ & $t_{lear}$ & $t_{snap}$ & $t_{inst}$ & Total & Article \\
+\midrule
+GÉANT & DRSIR & 0,020 & 0,553 & 0,634 & 0,119 & 0,388 & 1,61 & 7,9 \\
+GÉANT & RSIR & 0,018 & 0,437 & 0,220 & 0,111 & 0,316 & 1,06 & 5,4 \\
+BA-48 & DRSIR & 0,029 & 2,010 & 0,911 & 0,626 & 2,635 & 5,68 & 9,8 \\
+BA-48 & RSIR & 0,039 & 1,943 & 0,786 & 0,536 & 1,359 & 4,18 & 7,3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{fig/reaction.png}
+\caption[Décomposition des temps de réaction]{Décomposition des temps de réaction sur Mininet (somme des composantes).}
+\label{fig:react}
+\end{figure}
+
+Nos temps sont nettement inférieurs à ceux de l'article, pour trois raisons. La détection passe par le message PortStatus, qui arrive en 20 à 40~ms, alors que l'article suppose une scrutation à 1~s. L'apprentissage prend 0,6 à 0,9~s au lieu de 5,3 à 7,2~s, sur une machine plus récente. Enfin, l'installation n'envoie que les règles des paires dont la route a changé. Sur BA-48, deux postes dominent : le recalcul des 20 plus courts chemins des 2\,256 paires (environ 2~s), et l'installation, parce qu'un agent réentraîné de zéro change la route de presque toutes les paires (2\,197 en moyenne, contre 877 pour RSIR).
+
+Lors des démonstrations, nous avons observé un cas particulier : si la panne survient pendant un cycle périodique, le processus de connaissance termine ce cycle avant de traiter le changement. Sur BA-48, la réaction mesurée était de 4,3~s, mais 8,2~s se sont écoulées entre la commande et la dernière règle installée. Pendant cet intervalle, les routes calculées avant la panne pouvaient encore utiliser le lien coupé.
+
+\section{Ressources}
+
+Sur BA-48, le processus de connaissance occupe en moyenne 36~\% d'un cœur et 330~Mo de mémoire avec DRSIR, contre 32~\% et 81~Mo avec RSIR (figure~\ref{fig:res}). L'article donne 29 à 32~\% de CPU. L'écart de mémoire vient surtout de PyTorch, chargé en entier même pour un réseau de quelques milliers de paramètres ; l'article mesure d'ailleurs un espace de stockage (279 à 287~Mo) et non une mémoire vive, si bien que les deux chiffres ne sont pas directement comparables.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.56\textwidth]{fig/resources.png}
+\caption[Ressources de l'agent]{Occupation CPU et mémoire du processus de connaissance, BA-48, Mininet.}
+\label{fig:res}
+\end{figure}
+
+% ------------------------------------------------------------------ 7
+\chapter{Discussion}\label{ch:disc}
+
+\section{Confrontation avec l'article}
+
+Le tableau~\ref{tab:claims} confronte les principales affirmations de l'article à nos mesures. La reproduction est donc partielle : l'architecture fonctionne, les réactions aux pannes sont rapides, et DRSIR fait mieux que RSIR sur la topologie à 48 nœuds ; mais sur GÉANT le sens est inversé, et DRSIR ne bat pas Dijkstra\_bw sur notre banc.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Affirmations de l'article et résultats de notre reproduction.}
+\label{tab:claims}
+\begin{tabularx}{\textwidth}{XXl}
+\toprule
+Article & Notre mesure & Accord \\
+\midrule
+Délai des liens de DRSIR 14~\% sous RSIR (23 nœuds) & 42,5~ms contre 0,42~ms : DRSIR le plus mauvais & non \\
+Délai des liens de DRSIR 24~\% sous RSIR (48 nœuds) & 22~\% sous RSIR & oui \\
+Perte de DRSIR inférieure à celle de RSIR & oui sur BA-48 (1,34 contre 5,59~\%), non sur GÉANT (1,28 contre 0,10~\%) & partiel \\
+DRSIR meilleur que les quatre Dijkstra & meilleur que 3 sur 4 sur BA-48 ; Dijkstra\_bw meilleur partout & partiel \\
+Réaction en 7,9 et 9,8~s & 1,6 et 5,7~s & oui, plus rapide \\
+CPU de 29 à 32~\% & 32 à 36~\% & oui \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Pourquoi le codage scalaire échoue}
+
+Avec un seul neurone d'entrée qui reçoit l'indice de la paire, la sortie du réseau est une fonction affine par morceaux de cet indice. Deux paires d'indices voisins reçoivent donc des valeurs Q voisines, alors que leurs chemins n'ont en général rien en commun : la numérotation des paires ne porte aucune information sur le réseau. Avec 800 à 1\,100 pas de gradient par cycle, le réseau n'apprend que la tendance moyenne, c'est-à-dire l'indice de chemin qui est le moins mauvais en moyenne. C'est exactement ce que nous observons : un indice dominant, qui dépend de la graine et des petites variations des coûts.
+
+Cette limite ne dépend pas des détails d'implémentation. Nous l'observons avec notre première version, avec l'agent exactement conforme au code des auteurs et avec ou sans leur bogue du réseau Target. Le codage one-hot la supprime, parce que chaque paire dispose alors de ses propres poids d'entrée. Il a un coût : un réseau plus large ($N(N-1)$ entrées) et un entraînement plus long (200 épisodes, soit 4 à 8~s par cycle, ce qui reste sous $t_{mon}$). Pour de grands réseaux, coder séparément la source et la destination ($2N$ entrées) serait un compromis naturel.
+
+Le caractère de bandit contextuel du problème, que nous avons relevé à la section~\ref{sec:collapse}, mérite aussi d'être souligné. Puisque l'état suivant ne dépend pas de l'action, le terme $\gamma \min_a Q_{\text{target}}$ n'apporte rien à la décision. Le choix de $\gamma = 0{,}1$ par les auteurs, et le faible effet du bogue du Target, sont cohérents avec cette observation.
+
+\section{Pourquoi Dijkstra\_bw est si fort sur notre banc}
+
+Avec un poids $1/bw_a$, Dijkstra\_bw évite les liens qui ont peu de bande disponible, tout en restant presque sur le plus court chemin (stretch 1,00 à 1,07). Or notre calibrage place le réseau dans un régime où le plus court chemin est juste à saturation à l'heure de pointe. Dans ce régime, il suffit d'éviter les quelques liens les plus chargés pour ne rien perdre, ce que fait Dijkstra\_bw. Les agents, eux, prennent des détours (stretch 1,3 à 1,8) qui chargent davantage de liens.
+
+Ce résultat n'invalide pas l'intérêt de l'apprentissage, mais il en précise le domaine. Le balayage de charge suggère qu'au-delà de la saturation le bilan pourrait changer, mais la seule confirmation sur Mininet que nous ayons, à 1,5$\times$ sur BA-48, donne encore l'avantage à Dijkstra\_bw. Il faudrait davantage de points sur Mininet pour conclure.
+
+\section{Limites de notre étude}
+
+Plusieurs limites doivent être gardées en tête. Les campagnes sur Mininet utilisent une seule graine ; seules les expériences sur le simulateur en utilisent trois. BA-48 tourne à l'échelle 0,1 sur Mininet. Le simulateur, utile pour les tendances entre agents, se trompe sur les algorithmes réactifs à la charge, et ses valeurs absolues ne sont pas comparables à celles de Mininet. Le calibrage du trafic est un choix, même s'il a été fixé avant les mesures et appliqué identiquement aux deux topologies. Enfin, la variante one-hot dispose d'un budget d'apprentissage cinq fois plus grand que DRSIR ; la comparaison porte donc sur deux configurations complètes, et non sur le seul codage de l'état.
+
+Toutes les décisions prises là où l'article ou le code étaient ambigus, ainsi que tous les écarts constatés, sont consignés et justifiés dans le fichier \code{docs/ecarts.md} du dépôt, et chaque choix y est associé à une option de configuration qui permet de revenir à la version de l'article.
+
+% ------------------------------------------------------------------ 8
+\chapter{Conclusion et perspectives}\label{ch:concl}
+
+Nous avons réalisé l'architecture DRSIR complète : cinq modules, trois dépôts de données, un agent DQN conforme au code des auteurs, cinq algorithmes de comparaison, un banc Mininet validé, un simulateur et un tableau de bord. Nous avons reproduit l'évaluation de l'article sur ses deux topologies, en mesurant en plus la perte et le délai de bout en bout, la stabilité des routes et une décomposition fine des temps de réaction.
+
+Les résultats confirment une partie de l'article. Sur la topologie à 48 nœuds, DRSIR réduit le délai moyen des liens de 22~\% par rapport à RSIR, proche des 24~\% annoncés, et il réagit à une panne en moins de 6~s. Ils en contredisent une autre : sur GÉANT, DRSIR est moins bon que RSIR et que la plupart des variantes de Dijkstra. Notre analyse en donne la cause. Avec un seul neurone d'entrée, l'agent ne peut pas distinguer les paires et leur donne presque toutes le même indice de chemin. Le codage one-hot, combiné à un démarrage à chaud, corrige ce défaut : il divise le surcoût par plus de cinq sur GÉANT, le réduit aussi sur BA-48, et diminue les changements de routes. Sur notre banc, enfin, un simple Dijkstra pondéré par l'inverse de la bande disponible reste la référence la plus difficile à battre.
+
+Le travail a aussi produit plusieurs constats de méthode : la formule de perte de l'article ne voit pas les pertes en file sur Mininet ; les changements de routes biaisent la perte vue du contrôleur et donc la récompense ; la mise à l'échelle du trafic des auteurs place les deux topologies dans des régimes différents ; un simulateur fluide peut fausser le classement des algorithmes sensibles à la charge.
+
+Plusieurs prolongements nous semblent intéressants. Coder séparément la source et la destination permettrait de passer à l'échelle. Utiliser le démarrage à chaud aussi lors des réactions aux pannes réduirait le nombre de règles à réinstaller. Ajouter à la récompense un terme lié à la longueur du chemin limiterait les détours. Il faudrait enfin multiplier les graines et les points de charge sur Mininet, et étudier les pistes de l'article lui-même : qualité de service par flux et routage multi-chemin.
+
+% ------------------------------------------------------------------ Bibliographie
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{drsir} D.~M. Casas-Velasco, O.~M. Caicedo Rendon et N.~L.~S. da~Fonseca, « DRSIR: A Deep Reinforcement Learning Approach for Routing in Software-Defined Networking », \emph{IEEE Transactions on Network and Service Management}, DOI 10.1109/TNSM.2021.3132491.
+\bibitem{rsir} D.~M. Casas-Velasco, O.~M. Caicedo Rendon et N.~L.~S. da~Fonseca, « Intelligent Routing Based on Reinforcement Learning for Software-Defined Networking », \emph{IEEE Transactions on Network and Service Management}, 18(1):870--881, 2021.
+\bibitem{code} D.~M. Casas-Velasco, dépôt DRSIR-DRL-routing-approach-for-SDN, \url{https://github.com/danielaCasasv/DRSIR-DRL-routing-approach-for-SDN}, commit 27a5118.
+\bibitem{conception} M.~Karoui, M.~Ouertani, T.~Jamali, E.~Bargouth, M.~Achouri, Y.~Belabed et L.~Mahfoudhi, \emph{Rapport de conception : Routage intelligent dans les réseaux SDN par apprentissage par renforcement profond (DRSIR)}, INSAT, 2026.
+\bibitem{mnih} V.~Mnih et al., « Human-level control through deep reinforcement learning », \emph{Nature}, 518:529--533, 2015.
+\bibitem{adam} D.~P. Kingma et J.~Ba, « Adam: A Method for Stochastic Optimization », ICLR, 2015.
+\bibitem{glorot} X.~Glorot et Y.~Bengio, « Understanding the difficulty of training deep feedforward neural networks », AISTATS, 2010.
+\bibitem{yen} J.~Y. Yen, « Finding the K Shortest Loopless Paths in a Network », \emph{Management Science}, 17(11):712--716, 1971.
+\bibitem{totem} S.~Uhlig, B.~Quoitin, S.~Balon et J.~Lepropre, « Providing Public Intradomain Traffic Matrices to the Research Community », \emph{ACM SIGCOMM Computer Communication Review}, 36(1):83--86, 2006.
+\bibitem{ba} A.-L. Barabási et R.~Albert, « Emergence of Scaling in Random Networks », \emph{Science}, 286:509--512, 1999.
+\bibitem{mininet} B.~Lantz, B.~Heller et N.~McKeown, « A Network in a Laptop: Rapid Prototyping for Software-Defined Networks », ACM HotNets, 2010.
+\bibitem{of13} Open Networking Foundation, \emph{OpenFlow Switch Specification, Version 1.3.0}, 2012.
+\end{thebibliography}
+
+\end{document}

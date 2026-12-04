@@ -1,6 +1,6 @@
 # DRSIR default configuration.
 # Every value from the report (Annexe 2), the paper (Table I) and the Phase 0
-# decisions (docs/PLAN.md section 4) lives here. Profiles and CLI flags override it.
+# decisions (docs/architecture.md, docs/ecarts.md) lives here. Profiles and CLI flags override it.
 # Units: bandwidth Mbps, delay ms, loss ratio in [0,1], time s unless stated.
 
 backend: sim                # sim | mininet

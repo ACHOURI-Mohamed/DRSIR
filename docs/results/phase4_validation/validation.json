@@ -1,5 +1,5 @@
 {
- "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261128-233917-mininet-debug8-dijkstra_hops",
+ "run_dir": "<repo>/runs/20261128-233917-mininet-debug8-dijkstra_hops",
  "checks": {
   "1a_bootstrap": {
    "ok": true,

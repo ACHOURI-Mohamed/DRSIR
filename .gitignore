@@ -4,7 +4,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-# third-party code and data (no licence: never committed, see docs/PLAN.md)
+# third-party code and data (no licence: never committed, see docs/architecture.md)
 third_party/
 data/
 # per-run outputs
@@ -19,3 +19,21 @@ PROMPT_CLAUDE_CODE_DRSIR.md
 
 # exported Docker images (scripts/docker-export.sh): private, never committed
 dist/
+
+# development tooling, prompts and verification captures (kept locally, not part of the repository)
+CLAUDE.md
+.claude/
+PROMPT_*.md
+docs/PLAN.md
+deploy/checks/
+# LaTeX build files of docs/livrables/rapport
+*.aux
+*.toc
+*.lof
+*.lot
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz

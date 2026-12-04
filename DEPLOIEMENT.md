@@ -171,7 +171,7 @@ démarrage `-NoBuild` et `--no-build` sans construction ni téléchargement.
 Pour un hôte sans module `openvswitch` : Open vSwitch fonctionne alors en espace utilisateur
 (`datapath_type=netdev`, commutateurs Mininet `datapath=user`). Activation : `OVS_DATAPATH=user` dans `.env`.
 
-Ce qui a été vérifié (Linux, debug8, `deploy/checks/`) :
+Ce qui a été vérifié (Linux, debug8, script `docker/datapath_check.py`) :
 - les 6 contrôles de validation de la phase 4 (`validate_mininet` : routes, topologie découverte, délais,
   débit, perte, règles) passent, comme avec le module noyau ;
 - 24 flux UDP sur les 12 liens de debug8 : débit reçu à ±0,04 % de la capacité configurée, perte nulle à 0,8× la
@@ -222,8 +222,8 @@ Valider le plan de données Mininet dans le conteneur :
 | Arrêt propre (`stop`, code de sortie 0) | simulé < 7 s ; Mininet GÉANT ~14 s, sans reste sur l'hôte (interfaces, ponts et chemins de données OVS identiques avant/après) |
 | Données `data/` de l'image | identiques octet par octet à celles de la machine de mesure (33 fichiers) |
 | Onglet « Résultats » | 6 campagnes, même ordre ; valeurs identiques à `RESULTATS.md`, ligne « DRSIR one-hot + chaud* » comprise |
-| Réaction à une panne, GÉANT, DRSIR, conteneur Mininet (5 pannes + 5 rétablissements, mêmes liens que la campagne) | **1,64 s** en moyenne (t_chad 0,02 ; t_proc 0,46 ; t_lear 0,60 ; t_snap 0,12 ; t_inst 0,52), contre 1,61 s en natif (`docs/ecarts.md` 9.3) ; `deploy/checks/reaction-geant23-drsir-docker-kernel.json` |
-| Captures d'écran | `deploy/checks/dashboard-*.png` |
+| Réaction à une panne, GÉANT, DRSIR, conteneur Mininet (5 pannes + 5 rétablissements, mêmes liens que la campagne) | **1,64 s** en moyenne (t_chad 0,02 ; t_proc 0,46 ; t_lear 0,60 ; t_snap 0,12 ; t_inst 0,52), contre 1,61 s en natif (`docs/ecarts.md` 9.3) |
+| Captures d'écran | tableau de bord simulé et Mininet, onglet « Résultats » (navigateur sans tête) |
 
 ## 8. Dépannage
 

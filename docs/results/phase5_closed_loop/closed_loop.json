@@ -1,5 +1,5 @@
 {
- "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261128-235323-mininet-geant23-drsir",
+ "run_dir": "<repo>/runs/20261128-235323-mininet-geant23-drsir",
  "backend": "mininet",
  "topology": "geant23",
  "algorithm": "drsir",

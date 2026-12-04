@@ -1,0 +1,58 @@
+% ------------------------------------------------------------------ Quatrième de couverture
+\clearpage
+\thispagestyle{empty}
+\definecolor{navy}{HTML}{0F2340}
+\definecolor{ciel}{HTML}{8FB8E8}
+\definecolor{brume}{HTML}{C9D6E6}
+\begin{tikzpicture}[remember picture,overlay]
+  % fond
+  \fill[navy] (current page.south west) rectangle (current page.north east);
+  % réseau GÉANT en filigrane
+  \begin{scope}[shift={($(current page.north east)+(-10.6,-8.4)$)},scale=0.82,draw=ciel!35,fill=ciel!45,opacity=0.5]
+    \input{geant_tikz.tex}
+  \end{scope}
+  % bandeau blanc du bas
+  \fill[white] (current page.south west) rectangle ($(current page.south east)+(0,5.6)$);
+  \fill[ciel] ($(current page.south west)+(0,5.6)$) rectangle ($(current page.south east)+(0,5.7)$);
+
+  % titre
+  \node[anchor=north west,text width=11.5cm,align=left,text=white] at ($(current page.north west)+(2.2,-2.4)$) {%
+    {\small\color{ciel}\addfontfeature{LetterSpace=18}PROJET DE RÉSEAUX HAUT DÉBIT\par}
+    \vspace{14pt}
+    {\fontsize{40}{44}\selectfont\bfseries DRSIR\par}
+    \vspace{8pt}
+    {\Large Quand un réseau apprend\\ à choisir ses chemins\par}};
+
+  % résumé
+  \node[anchor=north west,text width=16.4cm,align=justify,text=brume] at ($(current page.north west)+(2.2,-9.6)$) {%
+    \setlength{\parskip}{6pt}\normalsize
+    Dans un réseau défini par logiciel, le contrôleur voit tout : la topologie, la charge de chaque lien, les pertes, les délais. L'article DRSIR propose de confier à un agent d'apprentissage par renforcement profond le choix du chemin de chaque paire source-destination, parmi les vingt plus courts.
+
+    Ce rapport raconte la mise en œuvre complète de cette idée : un contrôleur Ryu en OpenFlow~1.3, un banc d'émulation Mininet validé lien par lien, un simulateur, un agent DQN fidèle au code des auteurs, et la reproduction de l'évaluation de l'article sur les topologies GÉANT et Barabási-Albert. Les mesures confirment une partie des résultats publiés et en contredisent une autre ; l'analyse montre pourquoi, et conduit à une amélioration simple de l'agent, le codage \emph{one-hot} de l'état avec démarrage à chaud.};
+
+  % chiffres clés
+  \draw[ciel,line width=0.4pt] ($(current page.north west)+(2.2,-16.3)$) -- ++(16.4,0);
+  \node[anchor=north west,text width=16.4cm,text=white] at ($(current page.north west)+(2.2,-16.9)$) {%
+    \begin{tabular}{@{}p{4.9cm}@{\hspace{0.6cm}}p{4.9cm}@{\hspace{0.6cm}}p{4.9cm}@{}}
+      {\fontsize{24}{26}\selectfont\bfseries 568} & {\fontsize{24}{26}\selectfont\bfseries 22\,\%} & {\fontsize{24}{26}\selectfont\bfseries 1,6 à 5,7\,s} \\[4pt]
+      {\small\color{brume} exécutions mesurées, huit algorithmes, deux topologies} &
+      {\small\color{brume} de délai en moins par rapport à RSIR sur 48 nœuds (24\,\% annoncés)} &
+      {\small\color{brume} pour réagir à une panne de lien, contre 7,9 à 9,8\,s dans l'article} \\
+    \end{tabular}};
+
+  % mots-clés
+  \node[anchor=north west,text width=16.4cm,text=ciel] at ($(current page.north west)+(2.2,-20.6)$) {%
+    \footnotesize SDN \;·\; OpenFlow \;·\; apprentissage par renforcement profond \;·\; DQN \;·\; routage \;·\; Mininet \;·\; Ryu};
+
+  % bandeau : établissement, équipe, encadrant
+  \node[anchor=west] at ($(current page.south west)+(2.2,2.9)$) {\includegraphics[height=1.9cm]{logos/insat.png}};
+  \node[anchor=east] at ($(current page.south east)+(-2.2,2.9)$) {\includegraphics[height=1.9cm]{logos/carthage.png}};
+  \node[text width=12.2cm,align=center,text=navy] at ($(current page.south)+(0,2.95)$) {%
+    {\small\bfseries Institut National des Sciences Appliquées et de Technologie\par}
+    {\scriptsize Université de Carthage \,·\, Réseaux informatiques et Télécommunications \,·\, RT4\par}
+    \vspace{7pt}
+    {\footnotesize\color{navy!80} Meryem Karoui \,·\, Mariem Ouertani \,·\, Tesnime Jamali \,·\, Eya Bargouth\\ Mohamed Achouri \,·\, Youssef Belabed \,·\, Lina Mahfoudhi\par}
+    \vspace{5pt}
+    {\scriptsize Sous la direction de \textbf{Mr. Karoui Kamel} \,·\, Année universitaire 2026/2027\par}};
+\end{tikzpicture}
+\null
