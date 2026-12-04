@@ -3,6 +3,7 @@
 #
 #     bash scripts/docker-demo.sh sim          # build + start the simulated demo, print the dashboard URL
 #     bash scripts/docker-demo.sh mininet      # full Mininet emulation (Linux host only, privileged)
+#     bash scripts/docker-demo.sh sim --no-build   # images already loaded (docker load, offline install)
 #     bash scripts/docker-demo.sh logs         # follow the logs
 #     bash scripts/docker-demo.sh stop         # stop and remove the containers
 #
@@ -10,6 +11,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MODE="${1:-sim}"
+BUILD=(--build)
+if [[ "${2:-}" == --no-build ]]; then
+  BUILD=(--no-build)
+fi
 compose() { docker compose --profile sim --profile mininet "$@"; }
 
 command -v docker >/dev/null || { echo "docker not found: install Docker (DEPLOIEMENT.md)" >&2; exit 1; }
@@ -31,7 +36,7 @@ case "$MODE" in
       exit 1
     fi ;;
   *)
-    echo "usage: $0 sim|mininet|logs|stop" >&2
+    echo "usage: $0 sim|mininet|logs|stop [--no-build]" >&2
     exit 2 ;;
 esac
 
@@ -42,8 +47,12 @@ fi
 PORT="${PORT:-8050}"
 
 compose down --remove-orphans >/dev/null 2>&1 || true
-echo "== build + start ($MODE); the first build downloads ~1-2 GB and takes a few minutes"
-docker compose --profile "$MODE" up -d --build
+if [[ "${BUILD[0]}" == --build ]]; then
+  echo "== build + start ($MODE); the first build downloads ~1.5 GB and takes a few minutes"
+else
+  echo "== start ($MODE) with the images already present (docker load)"
+fi
+docker compose --profile "$MODE" up -d "${BUILD[@]}"
 echo "== waiting for the dashboard"
 for _ in $(seq 1 120); do
   state=$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$SERVICE" 2>/dev/null || echo "missing")

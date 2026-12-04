@@ -22,7 +22,7 @@ Linux dont le noyau ne fournit en général pas le module `openvswitch`.
 |---|---|---|---|
 | Linux natif (sans Docker) | `make demo-sim` | `make demo` (README) | Oui : machine des mesures |
 | Linux + Docker | `scripts/docker-demo.sh sim` | `scripts/docker-demo.sh mininet` | Oui (Kali, noyau 6.18, Docker 27.5, Compose 2.24) |
-| Windows + Docker Desktop (WSL2) | `scripts\docker-demo.ps1 sim` | Non conseillé : module `openvswitch` en général absent ; repli `OVS_DATAPATH=user` non testé sous WSL2 | **Non testé** (pas de machine Windows) ; le script PowerShell a été exécuté sous PowerShell 7 sur Linux |
+| Windows + Docker Desktop (WSL2) | `scripts\docker-demo.ps1 sim` | Non conseillé : module `openvswitch` en général absent ; repli `OVS_DATAPATH=user` non testé sous WSL2 | **À tester sous Windows** (pas de machine Windows) : script vérifié compatible PowerShell 5.1 par analyse statique et exécuté sous PowerShell 7 sur Linux ; voir section 3.1 |
 | Windows + VM Linux (VirtualBox/VMware, Ubuntu 24.04) | Oui, dans la VM | Oui, dans la VM : profil `mininet` ou installation native | Non testé, mais c'est le cas Linux |
 | macOS + Docker Desktop | `scripts/docker-demo.sh sim` | Non (même limite que Windows) | **Non testé** ; image multi-architecture, PyTorch CPU existe pour arm64 |
 
@@ -54,7 +54,10 @@ Non inclus, volontairement :
 1. Installer **Docker Desktop** pour Windows avec le **backend WSL2** (choix par défaut à l'installation).
    Si Windows le demande, activer WSL2 : PowerShell en administrateur, `wsl --install`, puis redémarrer.
    Lancer Docker Desktop et attendre « Engine running ».
-2. Récupérer le projet : `git clone <url du dépôt> DRSIR` (ou copier le dossier tel quel).
+2. Récupérer le projet, au choix :
+   - **dépôt GitHub privé** (accès donné par l'équipe) : `git clone https://github.com/ACHOURI-Mohamed/DRSIR.git DRSIR` ;
+   - **archive des images** (sans Internet ni construction) : voir section 4.1, puis lancer le script avec
+     `-NoBuild` à l'étape 3.
 3. Ouvrir PowerShell dans le dossier du projet et taper :
 
    ```powershell
@@ -72,6 +75,19 @@ Sans le script : `docker compose --profile sim up --build`, puis `docker compose
 Pour changer de topologie, d'algorithme ou d'heure : copier `.env.example` en `.env` et modifier `TOPO`,
 `ALGO`, `TM` (par exemple `TOPO=ba48` et `TM=TM-10` pour le scénario BA-48), puis relancer le script.
 
+### 3.1 Script Windows à tester, et comment signaler un problème
+
+`scripts\docker-demo.ps1` n'a pas encore été exécuté sous Windows. Il a été écrit pour Windows PowerShell 5.1
+(celui livré avec Windows 10 et 11) : pas de syntaxe propre à PowerShell 7 (`&&`, `||`, `??`, opérateur
+ternaire), fichier en UTF-8 avec BOM pour que les accents s'affichent. Ces points ont été vérifiés par analyse
+statique (PSScriptAnalyzer, règles de compatibilité pour PowerShell 5.1 : aucune alerte), et le script a été
+exécuté sous PowerShell 7 sur Linux (construction, démarrage, `-NoBuild`, arrêt).
+
+En cas de problème, ouvrir une *issue* sur le dépôt GitHub (ou écrire à l'équipe) avec :
+- la commande tapée et toute sa sortie (copier le texte, pas une capture d'écran) ;
+- `$PSVersionTable.PSVersion`, `docker version` et `wsl --status` ;
+- les journaux : `powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 logs` (Ctrl-C pour quitter).
+
 ### Émulation Mininet depuis Windows
 
 Recommandé : une **VM Linux** (VirtualBox ou VMware, Ubuntu 24.04, 4 vCPU, 8 Go de RAM, 30 Go de disque). Dans la
@@ -86,7 +102,7 @@ n'a pas été testé sous WSL2, et il faut aussi que le noyau de Docker Desktop 
 ## 4. Linux et macOS
 
 ```bash
-git clone <url du dépôt> DRSIR && cd DRSIR
+git clone https://github.com/ACHOURI-Mohamed/DRSIR.git DRSIR && cd DRSIR     # dépôt GitHub privé ; ou l'archive des images, section 4.1
 bash scripts/docker-demo.sh sim          # ou : make docker-sim
 # http://127.0.0.1:8050
 bash scripts/docker-demo.sh stop         # ou : make docker-stop
@@ -104,6 +120,41 @@ ponts OVS) et monte `/lib/modules` en lecture seule. Il garde **son propre espac
 vSwitch éventuellement installé sur l'hôte n'est pas touché, et seul le port 8050 est publié, sur `127.0.0.1`.
 Il démarre ses propres `ovsdb-server` et `ovs-vswitchd`, fait `mn -c`, lance le démon du plan de données puis la
 pile. À l'arrêt (`stop` ou `docker compose down`), il arrête la pile, Mininet, refait `mn -c` et arrête OVS.
+
+### 4.1 Installation sans Internet : archive des images
+
+Sur une machine qui a construit les images (`make docker-build`) :
+
+```bash
+bash scripts/docker-export.sh            # -> dist/drsir-images-AAAAMMJJ.tar.gz (+ .sha256), ~840 Mo
+```
+
+**Cette archive contient les données converties des dépôts des auteurs et des matrices TOTEM, sans licence de
+redistribution : partage privé uniquement** (clé USB, dossier partagé de l'équipe), jamais sur un site public,
+un registre Docker ou une *release* GitHub. Elle n'est pas versionnée (`dist/` est ignoré par git).
+
+Sur la machine cible (Docker installé, sans Internet), avec une copie du dossier du projet pour
+`docker-compose.yml` et les scripts :
+
+```bash
+# Linux / macOS
+sha256sum -c drsir-images-AAAAMMJJ.tar.gz.sha256
+docker load -i drsir-images-AAAAMMJJ.tar.gz       # drsir-app:local et drsir-mininet:local
+bash scripts/docker-demo.sh sim --no-build
+```
+
+```powershell
+# Windows PowerShell
+Get-FileHash drsir-images-AAAAMMJJ.tar.gz -Algorithm SHA256   # comparer avec le fichier .sha256
+docker load -i drsir-images-AAAAMMJJ.tar.gz
+powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 sim -NoBuild
+```
+
+Sans le dossier du projet, l'image simulée se lance seule :
+`docker run --rm -p 127.0.0.1:8050:8050 drsir-app:local` (variables `-e TOPO=... -e ALGO=... -e TM=...`).
+
+Vérifié le 4 décembre 2026 : export en 1 min 46 s (838 Mo), suppression des images, `docker load` en 14 s,
+démarrage `-NoBuild` et `--no-build` sans construction ni téléchargement.
 
 ### Parité avec l'installation native
 

@@ -16,3 +16,6 @@ PROMPT_CLAUDE_CODE_DRSIR.md
 
 # Docker settings (copy of .env.example)
 .env
+
+# exported Docker images (scripts/docker-export.sh): private, never committed
+dist/
