@@ -557,3 +557,21 @@ campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont 
   processus meurt (code 1). C'est le point d'entrée des images. `start`, `stop`, `status` sont inchangés, sauf
   un correctif : si `start` échoue en cours de route (ex. matrice absente pour la topologie), il arrête les
   processus déjà lancés au lieu de les laisser tourner.
+- **Image `drsir-mininet`** : conteneur privilégié avec **son propre espace de noms réseau** (et non
+  `network_mode: host` comme prévu dans la demande, décision de l'utilisateur du 4 décembre) : l'OVS de l'hôte
+  et ses ports 8051/6653 ne sont pas touchés ; le module noyau `openvswitch` de l'hôte est utilisé. Open vSwitch
+  du conteneur : 3.3.9 (Ubuntu 24.04), contre 4.0.0 sur la machine de mesure ; Ryu et ses dépendances ont
+  exactement les versions de la machine de mesure (`docker/ryu-constraints.txt`).
+- **Limite de descripteurs** : le point d'entrée ramène `ulimit -n` à 524288 (valeur de la machine de mesure) ;
+  la valeur par défaut de Docker (~2³¹) bloque `mnexec -c` plusieurs minutes par nœud.
+- **Limites réseau de l'hôte** : en natif, Mininet relève `net.core.wmem_max`/`rmem_max` (16 Mo),
+  `netdev_max_backlog` (5000), etc. Depuis l'espace de noms du conteneur il ne le peut pas (lecture seule ou
+  absent) ; les valeurs de l'hôte s'appliquent (4 Mo et 1000 sur la machine de mesure après redémarrage).
+  `scripts/docker-host-tuning.sh` (root, sur l'hôte) applique les valeurs de Mininet ; le conteneur avertit
+  sinon. Sans ce réglage, l'émulation en conteneur n'est pas identique au natif sous forte charge.
+- **Chemin de données utilisateur** (`OVS_DATAPATH=user`, variable `DRSIR_OVS_DATAPATH` lue par
+  `drsir/topology/mininet_net.py`, défaut `kernel` inchangé) : commutateurs `datapath=user`. Il faut alors
+  désactiver le calcul de somme de contrôle déporté (`ethtool -K hX-eth0 tx off`) sur les hôtes, sinon les
+  paquets UDP arrivent avec une somme incomplète et sont jetés par le récepteur (0 paquet reçu). Corrigé ainsi,
+  debug8 passe les 6 contrôles de `validate_mininet` et le débit reçu est à ±0,04 % de la capacité configurée
+  (`deploy/checks/`). Non validé au-delà de debug8 ; aucun de nos résultats ne vient de ce mode.
