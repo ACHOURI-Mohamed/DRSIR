@@ -5,7 +5,7 @@ TOPO ?= geant23
 ALGO ?= dijkstra_hops
 CYCLES ?= 3
 
-.PHONY: demo-ba48 demo-ba48-sim help install-user data test sim-run clean-runs start stop status demo demo-sim dataplane campaign
+.PHONY: docker-build docker-sim docker-mininet docker-stop demo-ba48 demo-ba48-sim help install-user data test sim-run clean-runs start stop status demo demo-sim dataplane campaign
 
 help:
 	@echo "make install-user        # Ryu venv (py3.9) + main venv (py3.12), no root"
@@ -18,6 +18,10 @@ help:
 	@echo "make demo                # Mininet, GEANT-23, peak hour TM-11, DRSIR, dashboard"
 	@echo "make demo-sim            # same on the simulator (no root needed)"
 	@echo "make campaign PROFILE=quick|standard|full BACKEND=sim|mininet"
+	@echo "make docker-build        # build the drsir-app and drsir-mininet images (DEPLOIEMENT.md)"
+	@echo "make docker-sim          # simulated demo in Docker, dashboard on 127.0.0.1:8050"
+	@echo "make docker-mininet      # Mininet emulation in Docker (Linux host, privileged)"
+	@echo "make docker-stop         # stop the Docker demo"
 
 install-user:
 	bash scripts/install_user.sh
@@ -64,3 +68,17 @@ demo-ba48-sim:
 
 campaign:
 	$(UV) run python -m drsir.experiments.campaign run --profile $(PROFILE) --backend $(BACKEND) --yes
+
+# Docker (DEPLOIEMENT.md). TOPO/ALGO/TM given on the make command line or in .env are passed to compose;
+# the Makefile defaults above are not exported, so the images' defaults apply (geant23, drsir, TM-11).
+docker-build:
+	docker compose --profile sim --profile mininet build
+
+docker-sim:
+	bash scripts/docker-demo.sh sim
+
+docker-mininet:
+	bash scripts/docker-demo.sh mininet
+
+docker-stop:
+	bash scripts/docker-demo.sh stop

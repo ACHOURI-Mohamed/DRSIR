@@ -4,10 +4,13 @@ Conventions shared with every other module (drsir/topology/model.py):
   switch s<i>: dpid i, OpenFlow 1.3 only, fail-mode secure (never floods without controller)
   host h<i>:   10.0.0.i/24, MAC 00:00:00:00:00:<i>, on port 1 of s<i>, unshaped link
   inter-switch links: TCLink (HTB) at the configured capacity x scale, explicit port numbers
+OVS datapath: kernel (default, every measurement) or user (DRSIR_OVS_DATAPATH=user, datapath_type=netdev):
+the unvalidated Docker fallback for hosts without the openvswitch kernel module (DEPLOIEMENT.md).
 ARP is static on every host, IPv6 is disabled on hosts and switch ports (no stray traffic).
 """
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Dict, Optional
 
@@ -28,6 +31,9 @@ class MininetNetwork:
         self.controller = (controller_ip, controller_port)
         self.net: Optional[Mininet] = None
         self.started_at: Optional[float] = None
+        self.datapath = os.environ.get("DRSIR_OVS_DATAPATH", "kernel")
+        if self.datapath not in ("kernel", "user"):
+            raise ValueError("DRSIR_OVS_DATAPATH must be kernel or user, got %r" % self.datapath)
         setLogLevel(log_level)
 
     def build(self) -> Mininet:
@@ -35,7 +41,8 @@ class MininetNetwork:
                       autoStaticArp=False)
         net.addController("c0", controller=RemoteController, ip=self.controller[0], port=self.controller[1])
         for n in self.topo.nodes:
-            net.addSwitch("s%d" % n, dpid="%016x" % n, protocols="OpenFlow13", failMode="secure")
+            net.addSwitch("s%d" % n, dpid="%016x" % n, protocols="OpenFlow13", failMode="secure",
+                          datapath=self.datapath)
             net.addHost("h%d" % n, ip="%s/24" % Topology.host_ip(n), mac=Topology.host_mac(n))
         for n in self.topo.nodes:
             net.addLink("h%d" % n, "s%d" % n, port2=HOST_PORT, cls=Link)
@@ -57,6 +64,10 @@ class MininetNetwork:
         net.start()
         for h in net.hosts:
             h.cmd("sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1")
+            if self.datapath == "user":
+                # the userspace datapath forwards UDP packets whose checksum the host left to the NIC
+                # (veth offload): the receiver then drops them. Compute checksums in the host stack.
+                h.cmd("ethtool -K %s tx off" % h.defaultIntf())
         for s in net.switches:
             for intf in s.intfList():
                 if intf.name != "lo":

@@ -1,0 +1,338 @@
+{
+ "profile": {
+  "name": "quick",
+  "algorithms": [
+   "drsir",
+   "drsir_onehot",
+   "rsir",
+   "dijkstra_delay",
+   "dijkstra_loss",
+   "dijkstra_bw",
+   "dijkstra_comp"
+  ],
+  "topologies": {
+   "geant23": {
+    "tms": [
+     "TM-01",
+     "TM-11"
+    ]
+   },
+   "ba48": {
+    "tms": [
+     "TM-03",
+     "TM-10"
+    ]
+   }
+  },
+  "warmup_cycles": 1,
+  "measure_cycles": 3,
+  "failures": {
+   "algorithms": [
+    "drsir",
+    "rsir"
+   ],
+   "count": 2,
+   "tm": "peak"
+  },
+  "resources": {
+   "topology": "ba48",
+   "algorithms": [
+    "drsir",
+    "rsir"
+   ]
+  },
+  "seed": 1
+ },
+ "backend": "mininet",
+ "units": [
+  {
+   "id": "perf-geant23-TM-01-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "drsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "drsir_onehot",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "rsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "dijkstra_delay",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "dijkstra_loss",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "dijkstra_bw",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-01-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-01",
+   "algorithm": "dijkstra_comp",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir_onehot",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "rsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_delay",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_loss",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_bw",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_comp",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "failure-geant23-drsir",
+   "kind": "failure",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir",
+   "count": 2,
+   "warmup": 1
+  },
+  {
+   "id": "failure-geant23-rsir",
+   "kind": "failure",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "rsir",
+   "count": 2,
+   "warmup": 1
+  },
+  {
+   "id": "perf-ba48-TM-03-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "drsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "drsir_onehot",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "rsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "dijkstra_delay",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "dijkstra_loss",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "dijkstra_bw",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-03-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-03",
+   "algorithm": "dijkstra_comp",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "drsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "drsir_onehot",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "rsir",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "dijkstra_delay",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "dijkstra_loss",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "dijkstra_bw",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "perf-ba48-TM-10-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "dijkstra_comp",
+   "warmup": 1,
+   "measure": 3
+  },
+  {
+   "id": "failure-ba48-drsir",
+   "kind": "failure",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "drsir",
+   "count": 2,
+   "warmup": 1
+  },
+  {
+   "id": "failure-ba48-rsir",
+   "kind": "failure",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "rsir",
+   "count": 2,
+   "warmup": 1
+  }
+ ],
+ "label": "MININET"
+}

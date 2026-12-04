@@ -2,7 +2,7 @@
 
 Ce document liste **tous** les écarts entre notre implémentation, l'article DRSIR
 (Casas-Velasco et al., IEEE TNSM, DOI 10.1109/TNSM.2021.3132491), notre rapport de
-conception (`TP_Rx_Haut_Débit.pdf`) et le code de référence des auteurs
+conception (`livrables/rapport_conception.pdf`) et le code de référence des auteurs
 (github.com/danielaCasasv/DRSIR-DRL-routing-approach-for-SDN, commit `27a5118`).
 Chaque choix est configurable dans `config/default.yaml` (clé indiquée entre crochets).
 
@@ -537,3 +537,48 @@ routes de ce cycle, calculées avant la panne, pouvaient encore emprunter le lie
 campagne déclenchent les pannes juste après un cycle, d'où un bout en bout proche du total. Le panneau
 « Réaction » du tableau de bord affiche maintenant t_snap séparément ; le README conseille de déclencher la panne
 juste après le passage d'un cycle et explique l'écart.
+
+## 10. Déploiement Docker (branche `docker`, décembre 2026)
+
+Aucun résultat, aucune mesure, aucune valeur par défaut de l'agent ou des algorithmes n'est modifié ; aucune
+campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont ajoutés.
+
+- **Résultats exportés** : `scripts/export_results.sh` copie `results.csv`, `campaign.json` et `reactions.csv`
+  de chaque `runs/campaign-*` dans `deploy/results/` (versionné, ~310 Ko, copies identiques octet par octet).
+  `index.json` y garde la date d'origine de chaque campagne (git ne conserve pas les dates de répertoire ; le
+  tableau de bord trie les campagnes par date). Le tableau de bord lit `runs/campaign-*` s'il en existe
+  (comportement inchangé sur la machine de mesure) ; **sinon seulement**, il lit `DRSIR_RESULTS_DIR`, par défaut
+  `deploy/results/` (auparavant : onglet « Résultats » vide).
+- **Hôte du tableau de bord** : `drsir/dashboard/app.py` écoutait `127.0.0.1` en dur ; il lit maintenant
+  `dashboard.host` (défaut inchangé `127.0.0.1`), transmis par le lanceur (`--set dashboard.host=...`). Seule
+  l'image Docker passe `0.0.0.0`, à l'intérieur du conteneur ; le port publié reste lié à `127.0.0.1` sur l'hôte.
+- **Lanceur au premier plan** : `python -m drsir.launcher run ...` (mêmes options que `start`) reste au premier
+  plan, recopie les journaux sur la sortie standard, arrête la pile sur SIGTERM/SIGINT (code 0) ou dès qu'un
+  processus meurt (code 1). C'est le point d'entrée des images. `start`, `stop`, `status` sont inchangés, sauf
+  un correctif : si `start` échoue en cours de route (ex. matrice absente pour la topologie), il arrête les
+  processus déjà lancés au lieu de les laisser tourner.
+- **Image `drsir-mininet`** : conteneur privilégié avec **son propre espace de noms réseau** (et non
+  `network_mode: host` comme prévu dans la demande, décision de l'utilisateur du 4 décembre) : l'OVS de l'hôte
+  et ses ports 8051/6653 ne sont pas touchés ; le module noyau `openvswitch` de l'hôte est utilisé. Open vSwitch
+  du conteneur : 3.3.9 (Ubuntu 24.04), contre 4.0.0 sur la machine de mesure ; Ryu et ses dépendances ont
+  exactement les versions de la machine de mesure (`docker/ryu-constraints.txt`).
+- **Limite de descripteurs** : le point d'entrée ramène `ulimit -n` à 524288 (valeur de la machine de mesure) ;
+  la valeur par défaut de Docker (~2³¹) bloque `mnexec -c` plusieurs minutes par nœud.
+- **Limites réseau de l'hôte** : en natif, Mininet relève `net.core.wmem_max`/`rmem_max` (16 Mo),
+  `netdev_max_backlog` (5000), etc. Depuis l'espace de noms du conteneur il ne le peut pas (lecture seule ou
+  absent) ; les valeurs de l'hôte s'appliquent (4 Mo et 1000 sur la machine de mesure après redémarrage).
+  `scripts/docker-host-tuning.sh` (root, sur l'hôte) applique les valeurs de Mininet ; le conteneur avertit
+  sinon. Sans ce réglage, l'émulation en conteneur n'est pas identique au natif sous forte charge.
+- **Chemin de données utilisateur** (`OVS_DATAPATH=user`, variable `DRSIR_OVS_DATAPATH` lue par
+  `drsir/topology/mininet_net.py`, défaut `kernel` inchangé) : commutateurs `datapath=user`. Il faut alors
+  désactiver le calcul de somme de contrôle déporté (`ethtool -K hX-eth0 tx off`) sur les hôtes, sinon les
+  paquets UDP arrivent avec une somme incomplète et sont jetés par le récepteur (0 paquet reçu). Corrigé ainsi,
+  debug8 passe les 6 contrôles de `validate_mininet` et le débit reçu est à ±0,04 % de la capacité configurée
+  (vérification du 4 décembre, chiffres dans `DEPLOIEMENT.md`). Sur GÉANT (TM-11, Dijkstra en sauts), débit et perte suivent le mode noyau mais le délai
+  moyen des liens mesuré passe de 0,00-0,03 ms à 0,5-1 ms (commutation en espace utilisateur) : le délai entrant
+  dans la récompense, DRSIR peut s'y comporter autrement. Non validé sous WSL2 ; aucun de nos résultats ne vient
+  de ce mode.
+- **Chemins locaux retirés avant publication** : dans 7 fichiers de `docs/results/` (`investigation/e2e_check_*.json`,
+  `investigation/mininet_ab_geant23_TM-11.*`, `phase4_validation/validation.json`,
+  `phase5_closed_loop/closed_loop.json`), le préfixe du dossier du projet sur la machine de mesure est remplacé par
+  `<repo>/` dans les champs de chemin (`run_dir`...). Aucune valeur mesurée n'est modifiée.

@@ -1,0 +1,15 @@
+# Build context of the DRSIR images: only code, config, scripts, docker/ and deploy/results/ are needed.
+.git/
+.venv*/
+runs/
+third_party/
+data/
+docs/
+tests/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+*.pdf
+*.log
+.env
+PROMPT_*.md

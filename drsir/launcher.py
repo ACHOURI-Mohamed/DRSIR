@@ -4,6 +4,9 @@ for the mininet backend).
     uv run python -m drsir.launcher start --backend mininet --topology debug8 --algorithm dijkstra_hops
     uv run python -m drsir.launcher status
     uv run python -m drsir.launcher stop
+    uv run python -m drsir.launcher run ...     # start, then stay in the foreground (Docker entry point):
+                                                # streams the logs, stops the stack on SIGTERM/SIGINT
+                                                # or as soon as one process dies
 
 Processes (each logs to <run>/logs/):
   controller  ryu-manager (.venv-ryu, Python 3.9): Monitoring + Installation apps   [mininet]
@@ -65,6 +68,18 @@ def _alive(pid: int) -> bool:
 
 
 def start(args: argparse.Namespace) -> int:
+    pids: Dict[str, int] = {}
+    try:
+        return _start(args, pids)
+    except BaseException:
+        # do not leave half a stack running (e.g. a traffic matrix missing for the topology)
+        if pids:  # only spawned once the "already running" check has passed
+            atomic_write_json(STACK, {"pids": pids, "backend": args.backend})
+            stop(args)
+        raise
+
+
+def _start(args: argparse.Namespace, pids: Dict[str, int]) -> int:
     if os.path.exists(STACK) and any(_alive(p) for p in read_json(STACK, {}).get("pids", {}).values()):
         print("a stack is already running (%s); run `stop` first" % STACK)
         return 1
@@ -80,7 +95,6 @@ def start(args: argparse.Namespace) -> int:
     cfg_path = os.path.join(run_dir, "config.resolved.json")
     save_resolved(cfg, cfg_path)
     env = {"DRSIR_CONFIG": cfg_path}
-    pids: Dict[str, int] = {}
     if args.backend == "mininet":
         from drsir.topology.dp_client import DataPlaneClient
 
@@ -119,7 +133,9 @@ def start(args: argparse.Namespace) -> int:
                              scale=float(cfg["traffic"]["scale"]))
         print("traffic %s started" % args.tm)
     if args.dashboard and not _port_open("127.0.0.1", int(cfg["dashboard"]["port"])):
-        pids["dashboard"] = _spawn("dashboard", [PY, "-m", "drsir.dashboard.app"], run_dir, {})
+        pids["dashboard"] = _spawn("dashboard", [PY, "-m", "drsir.dashboard.app"], run_dir,
+                                   {"DRSIR_DASHBOARD_HOST": str(cfg["dashboard"]["host"]),
+                                    "DRSIR_DASHBOARD_PORT": str(cfg["dashboard"]["port"])})
         print("dashboard: http://127.0.0.1:%s" % cfg["dashboard"]["port"])
     atomic_write_json(STACK, {"run_dir": run_dir, "backend": args.backend, "pids": pids, "started": time.time(),
                               "config": cfg_path})
@@ -155,6 +171,60 @@ def stop(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _exited(pid: int) -> bool:
+    """True once a child of this process has exited (reaps it; os.kill(pid, 0) succeeds on zombies)."""
+    try:
+        return os.waitpid(pid, os.WNOHANG)[0] == pid
+    except ChildProcessError:
+        return not _alive(pid)
+
+
+def run(args: argparse.Namespace) -> int:
+    """`start`, then stay in the foreground: stream every log of the run to stdout, stop the stack on
+    SIGTERM/SIGINT (exit 0) or when one of its processes dies (exit 1). Used as the Docker entry point."""
+    stopping = {"signal": None}
+
+    def on_signal(signum, _frame):
+        stopping["signal"] = signum
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+    rc = start(args)
+    st = read_json(STACK, {})
+    if rc != 0 or not st:
+        stop(args)
+        return rc or 1
+    logs_dir = os.path.join(st["run_dir"], "logs")
+    offsets: Dict[str, int] = {}
+    dead = None
+
+    def pump() -> None:
+        for name in sorted(os.listdir(logs_dir)) if os.path.isdir(logs_dir) else []:
+            path = os.path.join(logs_dir, name)
+            try:
+                with open(path, "rb") as fh:
+                    fh.seek(offsets.get(name, 0))
+                    data = fh.read()
+                    offsets[name] = fh.tell()
+            except OSError:
+                continue
+            for line in data.decode("utf-8", "replace").splitlines():
+                print("[%s] %s" % (name[:-4] if name.endswith(".log") else name, line))
+        sys.stdout.flush()
+
+    while stopping["signal"] is None and dead is None:
+        pump()
+        dead = next((n for n, p in st["pids"].items() if _exited(p)), None)
+        time.sleep(0.5)
+    pump()
+    if dead:
+        print("process %s exited, stopping the stack" % dead, flush=True)
+    else:
+        print("signal %d received, stopping the stack" % stopping["signal"], flush=True)
+    stop(args)
+    return 1 if dead else 0
+
+
 def status(_args: argparse.Namespace) -> int:
     st = read_json(STACK)
     if not st:
@@ -169,7 +239,16 @@ def status(_args: argparse.Namespace) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="drsir.launcher")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("start")
+    for name, func, hlp in (("start", start, "start the stack detached and return"),
+                            ("run", run, "start, then stay in the foreground (logs, SIGTERM -> stop)")):
+        _start_args(sub.add_parser(name, help=hlp)).set_defaults(func=func)
+    sub.add_parser("stop").set_defaults(func=stop)
+    sub.add_parser("status").set_defaults(func=status)
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+def _start_args(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--backend", choices=["sim", "mininet"], default="sim")
     p.add_argument("--topology", default="debug8")
     p.add_argument("--algorithm", default="drsir")
@@ -180,11 +259,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--queue", action="store_true", help="apply sim.queue_pkts as Mininet max_queue_size")
     p.add_argument("--no-knowledge", action="store_true", help="controller + data plane only (bootstrap routes)")
     p.add_argument("--dashboard", action="store_true", help="also start the dashboard on 127.0.0.1:8050")
-    p.set_defaults(func=start)
-    sub.add_parser("stop").set_defaults(func=stop)
-    sub.add_parser("status").set_defaults(func=status)
-    args = ap.parse_args(argv)
-    return args.func(args)
+    return p
 
 
 if __name__ == "__main__":

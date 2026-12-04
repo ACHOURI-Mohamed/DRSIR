@@ -35,7 +35,7 @@
    "scale": 0.1,
    "topology": "ba48",
    "tm": "TM-11",
-   "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-154020-mininet-ba48-dijkstra_bw",
+   "run_dir": "<repo>/runs/20261129-154020-mininet-ba48-dijkstra_bw",
    "worst_flows": [
     {
      "src": 19,

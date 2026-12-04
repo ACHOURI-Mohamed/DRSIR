@@ -1,0 +1,850 @@
+{
+ "profile": {
+  "name": "standard",
+  "algorithms": [
+   "drsir",
+   "drsir_onehot",
+   "rsir",
+   "dijkstra_delay",
+   "dijkstra_loss",
+   "dijkstra_bw",
+   "dijkstra_comp"
+  ],
+  "topologies": {
+   "geant23": {
+    "tms": [
+     "TM-00",
+     "TM-05",
+     "TM-08",
+     "TM-11",
+     "TM-15",
+     "TM-21"
+    ]
+   },
+   "ba48": {
+    "tms": [
+     "TM-00",
+     "TM-05",
+     "TM-09",
+     "TM-11",
+     "TM-16",
+     "TM-20"
+    ]
+   }
+  },
+  "warmup_cycles": 2,
+  "measure_cycles": 10,
+  "failures": {
+   "algorithms": [
+    "drsir",
+    "rsir"
+   ],
+   "count": 5,
+   "tm": "peak"
+  },
+  "resources": {
+   "topology": "ba48",
+   "algorithms": [
+    "drsir",
+    "rsir"
+   ]
+  },
+  "seed": 1
+ },
+ "backend": "mininet",
+ "units": [
+  {
+   "id": "perf-geant23-TM-00-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-00-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-05-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-08-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-08",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-11-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-15-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-15",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-drsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-drsir_onehot",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-rsir",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-dijkstra_delay",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-dijkstra_loss",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-dijkstra_bw",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-geant23-TM-21-dijkstra_comp",
+   "kind": "perf",
+   "topology": "geant23",
+   "tm": "TM-21",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "failure-geant23-drsir",
+   "kind": "failure",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "drsir",
+   "count": 5,
+   "warmup": 1
+  },
+  {
+   "id": "failure-geant23-rsir",
+   "kind": "failure",
+   "topology": "geant23",
+   "tm": "TM-11",
+   "algorithm": "rsir",
+   "count": 5,
+   "warmup": 1
+  },
+  {
+   "id": "perf-ba48-TM-00-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-00-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-00",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-05-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-05",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-09-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-09",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-11-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-11",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-16-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-16",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-drsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "drsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-drsir_onehot",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "drsir_onehot",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-rsir",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "rsir",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-dijkstra_delay",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "dijkstra_delay",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-dijkstra_loss",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "dijkstra_loss",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-dijkstra_bw",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "dijkstra_bw",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "perf-ba48-TM-20-dijkstra_comp",
+   "kind": "perf",
+   "topology": "ba48",
+   "tm": "TM-20",
+   "algorithm": "dijkstra_comp",
+   "warmup": 2,
+   "measure": 10
+  },
+  {
+   "id": "failure-ba48-drsir",
+   "kind": "failure",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "drsir",
+   "count": 5,
+   "warmup": 1
+  },
+  {
+   "id": "failure-ba48-rsir",
+   "kind": "failure",
+   "topology": "ba48",
+   "tm": "TM-10",
+   "algorithm": "rsir",
+   "count": 5,
+   "warmup": 1
+  }
+ ],
+ "label": "MININET"
+}

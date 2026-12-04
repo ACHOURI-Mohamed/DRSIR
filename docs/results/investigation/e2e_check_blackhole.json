@@ -1,7 +1,7 @@
 {
  "label": "MININET",
  "blackhole": {
-  "run_dir": "/home/mahomet/Desktop/DRSIR/runs/20261129-153058-mininet-debug8-dijkstra_hops",
+  "run_dir": "<repo>/runs/20261129-153058-mininet-debug8-dijkstra_hops",
   "failed_link": [
    1,
    2
