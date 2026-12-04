@@ -33,6 +33,8 @@ from drsir.topology.traffic import list_matrices, resolve_tm_scale
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 STACK = os.path.join(REPO_ROOT, "runs", ".stack.json")
+RUNS_DIR = os.path.join(REPO_ROOT, "runs")
+EXPORTED_RESULTS = os.path.join(REPO_ROOT, "deploy", "results")
 PAPER_REACTION = {"geant23": {"t_chad": 1.0, "t_lear": 5.3, "t_inst": 1.6, "total": 7.9},
                   "ba48": {"t_chad": 1.0, "t_lear": 7.2, "t_inst": 1.6, "total": 9.8}}
 
@@ -265,14 +267,32 @@ def algorithm(body: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
 
 
 # ----------------------------------------------------------------------------- campaigns
+def campaign_dirs() -> Dict[str, Dict[str, Any]]:
+    """Campaign directories holding a results.csv: runs/campaign-* when there is any (this machine),
+    otherwise the exported copies (DRSIR_RESULTS_DIR, default deploy/results, see scripts/export_results.sh)
+    dated by their index.json because a git checkout does not keep directory times."""
+    found = {}
+    for d in sorted(glob.glob(os.path.join(RUNS_DIR, "campaign-*"))):
+        if os.path.exists(os.path.join(d, "results.csv")):
+            found[os.path.basename(d)] = {"dir": d, "mtime": os.path.getmtime(d)}
+    if found:
+        return found
+    root = os.environ.get("DRSIR_RESULTS_DIR") or EXPORTED_RESULTS
+    index = (read_json(os.path.join(root, "index.json")) or {}).get("mtime", {})
+    for d in sorted(glob.glob(os.path.join(root, "campaign-*"))):
+        name = os.path.basename(d)
+        if os.path.exists(os.path.join(d, "results.csv")):
+            found[name] = {"dir": d, "mtime": float(index.get(name, os.path.getmtime(d)))}
+    return found
+
+
 @app.get("/api/campaigns")
 def campaigns() -> List[Dict[str, Any]]:
     out = []
-    for d in sorted(glob.glob(os.path.join(REPO_ROOT, "runs", "campaign-*"))):
-        if os.path.exists(os.path.join(d, "results.csv")):
-            meta = read_json(os.path.join(d, "campaign.json")) or {}
-            out.append({"name": os.path.basename(d), "label": meta.get("label"),
-                        "profile": (meta.get("profile") or {}).get("name"), "mtime": os.path.getmtime(d)})
+    for name, info in campaign_dirs().items():
+        meta = read_json(os.path.join(info["dir"], "campaign.json")) or {}
+        out.append({"name": name, "label": meta.get("label"),
+                    "profile": (meta.get("profile") or {}).get("name"), "mtime": info["mtime"]})
     return sorted(out, key=lambda x: -x["mtime"])
 
 
@@ -280,10 +300,11 @@ def campaigns() -> List[Dict[str, Any]]:
 def campaign(name: str) -> Dict[str, Any]:
     if not re.fullmatch(r"campaign-[A-Za-z0-9_-]+", name):
         raise HTTPException(400, "nom invalide")
-    d = os.path.join(REPO_ROOT, "runs", name)
-    path = os.path.join(d, "results.csv")
-    if not os.path.exists(path):
+    info = campaign_dirs().get(name)
+    if info is None:
         raise HTTPException(404, "campagne introuvable")
+    d = info["dir"]
+    path = os.path.join(d, "results.csv")
     with open(path) as fh:
         rows = list(csv.DictReader(fh))
     for r in rows:

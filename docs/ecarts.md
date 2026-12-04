@@ -537,3 +537,15 @@ routes de ce cycle, calculées avant la panne, pouvaient encore emprunter le lie
 campagne déclenchent les pannes juste après un cycle, d'où un bout en bout proche du total. Le panneau
 « Réaction » du tableau de bord affiche maintenant t_snap séparément ; le README conseille de déclencher la panne
 juste après le passage d'un cycle et explique l'écart.
+
+## 10. Déploiement Docker (branche `docker`, décembre 2026)
+
+Aucun résultat, aucune mesure, aucune valeur par défaut de l'agent ou des algorithmes n'est modifié ; aucune
+campagne n'est relancée. Seuls l'empaquetage et quelques points d'entrée sont ajoutés.
+
+- **Résultats exportés** : `scripts/export_results.sh` copie `results.csv`, `campaign.json` et `reactions.csv`
+  de chaque `runs/campaign-*` dans `deploy/results/` (versionné, ~310 Ko, copies identiques octet par octet).
+  `index.json` y garde la date d'origine de chaque campagne (git ne conserve pas les dates de répertoire ; le
+  tableau de bord trie les campagnes par date). Le tableau de bord lit `runs/campaign-*` s'il en existe
+  (comportement inchangé sur la machine de mesure) ; **sinon seulement**, il lit `DRSIR_RESULTS_DIR`, par défaut
+  `deploy/results/` (auparavant : onglet « Résultats » vide).

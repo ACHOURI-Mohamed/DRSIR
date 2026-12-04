@@ -1,0 +1,16 @@
+{
+ "files": [
+  "results.csv",
+  "campaign.json",
+  "reactions.csv"
+ ],
+ "mtime": {
+  "campaign-full-sim": 1795974596.236959,
+  "campaign-quick-mininet": 1795909528.781719,
+  "campaign-quick-sim": 1795907446.1615407,
+  "campaign-standard-mininet": 1795921937.416599,
+  "campaign-standard-mininet-v2": 1795968390.5188334,
+  "campaign-standard-sim": 1795923382.307603
+ },
+ "source": "runs/campaign-*"
+}

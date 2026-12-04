@@ -1,4 +1,5 @@
 """Dashboard API on a simulated run (no root, no network services needed)."""
+import json
 import os
 
 import pytest
@@ -71,3 +72,57 @@ def test_index_and_vendored_assets(client):
     assert "DRSIR" in client.get("/").text
     for f in ("cytoscape-3.30.2.min.js", "uPlot-1.6.31.iife.min.js", "uPlot-1.6.31.min.css"):
         assert client.get("/static/vendor/" + f).status_code == 200
+
+
+def _fake_campaign(root, name, value):
+    d = os.path.join(root, name)
+    os.makedirs(d)
+    with open(os.path.join(d, "results.csv"), "w") as fh:
+        fh.write("backend,topology,tm,algorithm,mlu\nsim,geant23,TM-11,drsir,%s\n" % value)
+    with open(os.path.join(d, "campaign.json"), "w") as fh:
+        json.dump({"label": "SIMULATED", "profile": {"name": "quick"}}, fh)
+    return d
+
+
+def test_campaigns_fall_back_to_exported_results(client, tmp_path, monkeypatch):
+    import drsir.dashboard.app as dash
+
+    runs, exported = tmp_path / "runs", tmp_path / "exported"
+    runs.mkdir()
+    exported.mkdir()
+    _fake_campaign(str(exported), "campaign-old", 1)
+    _fake_campaign(str(exported), "campaign-new", 2)
+    with open(exported / "index.json", "w") as fh:   # order comes from index.json, not directory times
+        json.dump({"mtime": {"campaign-old": 100.0, "campaign-new": 200.0}}, fh)
+    monkeypatch.setattr(dash, "RUNS_DIR", str(runs))
+    monkeypatch.setenv("DRSIR_RESULTS_DIR", str(exported))
+    assert [c["name"] for c in client.get("/api/campaigns").json()] == ["campaign-new", "campaign-old"]
+    assert client.get("/api/campaign/campaign-old").json()["rows"][0]["mlu"] == 1.0
+    assert client.get("/api/campaign/campaign-nope").status_code == 404
+
+
+def test_campaigns_prefer_local_runs(client, tmp_path, monkeypatch):
+    import drsir.dashboard.app as dash
+
+    runs, exported = tmp_path / "runs", tmp_path / "exported"
+    runs.mkdir()
+    exported.mkdir()
+    _fake_campaign(str(runs), "campaign-local", 3)
+    _fake_campaign(str(exported), "campaign-exported", 4)
+    monkeypatch.setattr(dash, "RUNS_DIR", str(runs))
+    monkeypatch.setenv("DRSIR_RESULTS_DIR", str(exported))
+    assert [c["name"] for c in client.get("/api/campaigns").json()] == ["campaign-local"]
+    assert client.get("/api/campaign/campaign-exported").status_code == 404
+
+
+def test_exported_results_match_docs():
+    """deploy/results/ (scripts/export_results.sh) holds the same numbers as docs/results/."""
+    import filecmp
+
+    root = os.path.join(REPO_ROOT, "deploy", "results")
+    names = sorted(n for n in os.listdir(root) if n.startswith("campaign-"))
+    assert "campaign-standard-mininet-v2" in names
+    for n in names:
+        for f in ("results.csv", "reactions.csv"):
+            assert filecmp.cmp(os.path.join(root, n, f), os.path.join(REPO_ROOT, "docs", "results", n, f),
+                               shallow=False), (n, f)
