@@ -1,0 +1,188 @@
+# Déploiement avec Docker
+
+Ce document explique comment faire tourner DRSIR sur une autre machine que celle des mesures, y compris sous
+Windows, avec Docker. Il ne change rien au projet : aucune campagne n'est relancée et aucun résultat n'est
+modifié. L'installation native (README, section 1) reste la référence ; c'est elle qui a produit tous les
+résultats.
+
+## 1. Deux modes
+
+| Mode | Image | Ce qu'il fait | Où |
+|---|---|---|---|
+| **Simulé** (`sim`) | `drsir-app` (~1,3 Go) | Simulateur fluide + processus de connaissance (agent DQN) + tableau de bord, avec les résultats de nos campagnes dans l'onglet « Résultats » | Partout : Linux, Windows, macOS |
+| **Émulation complète** (`mininet`) | `drsir-mininet` (~1,6 Go) | Mininet + Open vSwitch + contrôleur Ryu + agent + tableau de bord : la même pile que nos mesures | Hôte **Linux** seulement |
+
+Mininet a besoin d'un noyau Linux (espaces de noms réseau, paires veth, `tc`, Open vSwitch). Il ne tourne pas
+nativement sous Windows. Docker Desktop (Windows, macOS) exécute les conteneurs dans une machine virtuelle
+Linux dont le noyau ne fournit en général pas le module `openvswitch`.
+
+### Quel mode sur quelle machine
+
+| Machine | Mode simulé | Émulation Mininet | Testé |
+|---|---|---|---|
+| Linux natif (sans Docker) | `make demo-sim` | `make demo` (README) | Oui : machine des mesures |
+| Linux + Docker | `scripts/docker-demo.sh sim` | `scripts/docker-demo.sh mininet` | Oui (Kali, noyau 6.18, Docker 27.5, Compose 2.24) |
+| Windows + Docker Desktop (WSL2) | `scripts\docker-demo.ps1 sim` | Non conseillé : module `openvswitch` en général absent ; repli `OVS_DATAPATH=user` non testé sous WSL2 | **Non testé** (pas de machine Windows) ; le script PowerShell a été exécuté sous PowerShell 7 sur Linux |
+| Windows + VM Linux (VirtualBox/VMware, Ubuntu 24.04) | Oui, dans la VM | Oui, dans la VM : profil `mininet` ou installation native | Non testé, mais c'est le cas Linux |
+| macOS + Docker Desktop | `scripts/docker-demo.sh sim` | Non (même limite que Windows) | **Non testé** ; image multi-architecture, PyTorch CPU existe pour arm64 |
+
+## 2. Ce qui est inclus, ce qui ne l'est pas
+
+Inclus :
+- le code du projet, tel qu'au tag `v1.0-resultats`, plus l'empaquetage (`docker/`, `docker-compose.yml`) et
+  quelques points d'entrée (`docs/ecarts.md`, section 10) ;
+- **nos résultats** : `deploy/results/` contient les fichiers `results.csv`, `campaign.json` et `reactions.csv`
+  de chaque campagne (copies identiques de `runs/campaign-*`, faites par `scripts/export_results.sh`). L'onglet
+  « Résultats » du tableau de bord les affiche. Les rapports et figures sont dans `docs/results/` ;
+- la **démonstration en direct** (topologie, trafic, pannes de liens, changement d'algorithme).
+
+Non inclus, volontairement :
+- **Aucune campagne n'est relancée.** Les chiffres affichés dans « Résultats » sont ceux de nos campagnes sur la
+  machine de mesure.
+- **Pas de fichier de poids à chercher.** DRSIR n'a pas de modèle enregistré : par construction (Algorithme 1),
+  l'agent est réentraîné en ligne à chaque cycle de 10 s, en moins d'une seconde (DRSIR) ou quelques secondes
+  (variante one-hot). Cet entraînement fait partie de la démonstration.
+- **Aucune donnée tierce dans git.** Les dépôts des auteurs et les matrices TOTEM n'ont pas de licence de
+  redistribution. Ils sont téléchargés **au moment de la construction de l'image** (`scripts/fetch_data.sh`) ;
+  seul le résultat converti (`data/`, ~1 Mo) reste dans l'image, `third_party/` en est retiré. Il faut donc
+  Internet lors de la première construction.
+- **Les images se construisent localement et ne doivent pas être publiées** sur un registre public (Docker Hub,
+  GHCR...), puisqu'elles contiennent ces données converties.
+
+## 3. Windows pas à pas (mode simulé)
+
+1. Installer **Docker Desktop** pour Windows avec le **backend WSL2** (choix par défaut à l'installation).
+   Si Windows le demande, activer WSL2 : PowerShell en administrateur, `wsl --install`, puis redémarrer.
+   Lancer Docker Desktop et attendre « Engine running ».
+2. Récupérer le projet : `git clone <url du dépôt> DRSIR` (ou copier le dossier tel quel).
+3. Ouvrir PowerShell dans le dossier du projet et taper :
+
+   ```powershell
+   cd DRSIR
+   powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 sim
+   ```
+
+   La première fois, la construction télécharge environ 1,5 Go et prend quelques minutes (voir section 7).
+4. Ouvrir l'adresse affichée : **http://127.0.0.1:8050**. Le badge indique **SIMULÉ**.
+5. Pour arrêter : `powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 stop`.
+   Pour voir les journaux : `... scripts\docker-demo.ps1 logs`.
+
+Sans le script : `docker compose --profile sim up --build`, puis `docker compose --profile sim down`.
+
+Pour changer de topologie, d'algorithme ou d'heure : copier `.env.example` en `.env` et modifier `TOPO`,
+`ALGO`, `TM` (par exemple `TOPO=ba48` et `TM=TM-10` pour le scénario BA-48), puis relancer le script.
+
+### Émulation Mininet depuis Windows
+
+Recommandé : une **VM Linux** (VirtualBox ou VMware, Ubuntu 24.04, 4 vCPU, 8 Go de RAM, 30 Go de disque). Dans la
+VM, soit Docker + `bash scripts/docker-demo.sh mininet`, soit l'installation native du README. C'est un hôte
+Linux normal : le module `openvswitch` y est disponible.
+
+Docker Desktop seul : le profil `mininet` s'arrête au démarrage avec un message clair si le module
+`openvswitch` manque. Le repli `OVS_DATAPATH=user` (section 5) peut alors être essayé, **sans garantie** : il
+n'a pas été testé sous WSL2, et il faut aussi que le noyau de Docker Desktop fournisse `sch_htb` et `sch_netem`
+(mise en forme des liens).
+
+## 4. Linux et macOS
+
+```bash
+git clone <url du dépôt> DRSIR && cd DRSIR
+bash scripts/docker-demo.sh sim          # ou : make docker-sim
+# http://127.0.0.1:8050
+bash scripts/docker-demo.sh stop         # ou : make docker-stop
+```
+
+Émulation complète (Linux seulement) :
+
+```bash
+bash scripts/docker-demo.sh mininet      # ou : make docker-mininet ; badge MININET
+make docker-mininet TOPO=ba48 TM=TM-10   # scénario BA-48
+```
+
+Le conteneur `drsir-mininet` est **privilégié** (Mininet crée des espaces de noms, des veth, des files `tc` et des
+ponts OVS) et monte `/lib/modules` en lecture seule. Il garde **son propre espace de noms réseau** : l'Open
+vSwitch éventuellement installé sur l'hôte n'est pas touché, et seul le port 8050 est publié, sur `127.0.0.1`.
+Il démarre ses propres `ovsdb-server` et `ovs-vswitchd`, fait `mn -c`, lance le démon du plan de données puis la
+pile. À l'arrêt (`stop` ou `docker compose down`), il arrête la pile, Mininet, refait `mn -c` et arrête OVS.
+
+### Parité avec l'installation native
+
+- Mêmes versions de Ryu et de ses dépendances que la machine de mesure (`docker/ryu-constraints.txt`). Open
+  vSwitch du conteneur : 3.3.9 (Ubuntu 24.04), contre 4.0.0 sur la machine de mesure ; le chemin de données est
+  dans les deux cas le module noyau de l'hôte.
+- En natif, Mininet relève des limites globales du noyau (`net.core.wmem_max` et `rmem_max` à 16 Mo,
+  `netdev_max_backlog` à 5000). Depuis un conteneur il ne le peut pas ; le point d'entrée affiche alors un
+  avertissement. Pour une parité complète sous forte charge, lancer une fois sur l'hôte (root, perdu au
+  redémarrage) : `sudo bash scripts/docker-host-tuning.sh`.
+
+## 5. Repli en espace utilisateur (`OVS_DATAPATH=user`)
+
+Pour un hôte sans module `openvswitch` : Open vSwitch fonctionne alors en espace utilisateur
+(`datapath_type=netdev`, commutateurs Mininet `datapath=user`). Activation : `OVS_DATAPATH=user` dans `.env`.
+
+Ce qui a été vérifié (Linux, debug8, `deploy/checks/`) :
+- les 6 contrôles de validation de la phase 4 (`validate_mininet` : routes, topologie découverte, délais,
+  débit, perte, règles) passent, comme avec le module noyau ;
+- 24 flux UDP sur les 12 liens de debug8 : débit reçu à ±0,04 % de la capacité configurée, perte nulle à 0,8× la
+  capacité, perte attendue à 1,5× ;
+- il a fallu désactiver le calcul déporté de la somme de contrôle sur les hôtes (`ethtool -K hX-eth0 tx off`,
+  fait automatiquement dans ce mode), sans quoi aucun paquet UDP n'arrivait.
+
+Sur GÉANT, TM-11, Dijkstra (sauts), 10 cycles dans chaque mode (même routage, déterministe) :
+
+| | Module noyau | Espace utilisateur |
+|---|---|---|
+| Débit moyen des liens (Mbit/s) | 4,16 à 4,18 | 4,16 à 4,18 |
+| Perte moyenne des liens | 0,00 à 0,66 % | 0,03 à 0,66 % |
+| **Délai moyen des liens mesuré** | **0,00 à 0,03 ms** | **0,49 à 0,96 ms** |
+| CPU du conteneur | ~56 % | ~140 % |
+
+Le débit et la perte suivent ; le **délai mesuré ne suit pas** : les sondes LLDP et écho traversent la
+commutation en espace utilisateur, qui ajoute une fraction de milliseconde. Comme le délai entre dans la
+récompense de DRSIR, l'agent peut se comporter autrement qu'en mode noyau.
+
+Ce qui n'a pas été vérifié : WSL2 / Docker Desktop, BA-48, les algorithmes à apprentissage dans ce mode.
+**Aucun de nos résultats ne vient de ce mode** ; des mesures faites ainsi ne doivent pas être présentées comme
+les nôtres.
+
+## 6. Paramètres
+
+Fichier `.env` (copie de `.env.example`) ou variables d'environnement :
+
+| Variable | Valeurs | Défaut |
+|---|---|---|
+| `TOPO` | `geant23`, `ba48`, `debug8` (debug8 n'a pas de matrice de trafic) | `geant23` |
+| `ALGO` | `drsir`, `drsir_onehot`, `rsir`, `dijkstra_hops`, `dijkstra_delay`, `dijkstra_loss`, `dijkstra_bw`, `dijkstra_comp` | `drsir` |
+| `TM` | `TM-00` à `TM-23` | `TM-11` (heure de pointe GÉANT) |
+| `DASHBOARD_PORT` | port de l'hôte, toujours lié à `127.0.0.1` | `8050` |
+| `OVS_DATAPATH` | `kernel`, `user` (profil `mininet` seulement) | `kernel` |
+
+Valider le plan de données Mininet dans le conteneur :
+`docker compose run --rm drsir-mininet /app/.venv/bin/python -m drsir.experiments.validate_mininet`.
+
+## 7. Vérifications faites (4 décembre 2026, machine de mesure)
+
+| Vérification | Résultat |
+|---|---|
+| Taille des images | `drsir-app` 1,3 Go ; `drsir-mininet` 1,64 Go |
+| Construction sans cache (les deux images en parallèle, téléchargements compris) | 5 min 04 s pour les deux images en parallèle (machine de mesure, 12 cœurs, bonne connexion) ; `drsir-app` seule : 2 min 24 s |
+| Démarrage jusqu'au tableau de bord prêt | simulé ~8 s ; Mininet GÉANT ~18 s (réseau monté en 10,8 s) |
+| Mémoire en fonctionnement (GÉANT, TM-11, DRSIR) | simulé ~350 Mo ; Mininet ~700 Mo |
+| Arrêt propre (`stop`, code de sortie 0) | simulé < 7 s ; Mininet GÉANT ~14 s, sans reste sur l'hôte (interfaces, ponts et chemins de données OVS identiques avant/après) |
+| Données `data/` de l'image | identiques octet par octet à celles de la machine de mesure (33 fichiers) |
+| Onglet « Résultats » | 6 campagnes, même ordre ; valeurs identiques à `RESULTATS.md`, ligne « DRSIR one-hot + chaud* » comprise |
+| Réaction à une panne, GÉANT, DRSIR, conteneur Mininet (5 pannes + 5 rétablissements, mêmes liens que la campagne) | **1,64 s** en moyenne (t_chad 0,02 ; t_proc 0,46 ; t_lear 0,60 ; t_snap 0,12 ; t_inst 0,52), contre 1,61 s en natif (`docs/ecarts.md` 9.3) ; `deploy/checks/reaction-geant23-drsir-docker-kernel.json` |
+| Captures d'écran | `deploy/checks/dashboard-*.png` |
+
+## 8. Dépannage
+
+| Problème | Solution |
+|---|---|
+| **Port 8050 déjà pris** | Mettre `DASHBOARD_PORT=8060` dans `.env` et relancer. Trouver qui l'occupe : `ss -ltnp \| grep 8050` (Linux), `netstat -ano \| findstr :8050` (Windows). Un `make demo` natif en cours l'occupe aussi. |
+| **WSL2 non activé** / Docker Desktop ne démarre pas | PowerShell administrateur : `wsl --install`, redémarrer ; vérifier la virtualisation dans le BIOS (VT-x/AMD-V) ; Docker Desktop, Settings, General : « Use the WSL 2 based engine ». |
+| **Erreurs de fins de ligne CRLF** (`$'\r': command not found`, `bash\r: No such file or directory`) | Les scripts doivent garder des fins de ligne LF ; `.gitattributes` l'impose lors d'un `git clone`. Si le dossier a été copié ou édité sous Windows : `git add --renormalize . && git checkout -- .`, ou reconvertir les fichiers `*.sh` et `docker/*` en LF (VS Code : « CRLF » en bas à droite, puis « LF »). |
+| **Le script PowerShell est bloqué** (« execution of scripts is disabled ») | Le lancer avec `powershell -ExecutionPolicy Bypass -File scripts\docker-demo.ps1 sim`. |
+| **Module `openvswitch` manquant** (profil `mininet`) | Linux : `sudo modprobe openvswitch` (Ubuntu : paquet `linux-modules-extra-$(uname -r)` si besoin). Docker Desktop : utiliser une VM Linux, ou essayer `OVS_DATAPATH=user` (section 5). |
+| **Restes de Mininet** (`mn -c`) | Le conteneur fait `mn -c` au démarrage et à l'arrêt ; son espace de noms réseau disparaît avec lui, même après `docker kill`. Sur l'hôte natif seulement : `sudo mn -c`. |
+| **La construction échoue au téléchargement des données** | Il faut Internet (GitHub et le serveur TOTEM). Relancer ; la construction reprend aux couches déjà faites. |
+| **Le tableau de bord n'est pas prêt** | `scripts/docker-demo.sh logs` (ou `.ps1 logs`) ; l'état de santé du conteneur vient de `/api/state`. |

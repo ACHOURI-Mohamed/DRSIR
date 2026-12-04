@@ -52,6 +52,14 @@ Open vSwitch. Ces opérations sont regroupées dans un seul processus, le *démo
 Chaque requête doit porter un jeton lisible par l'utilisateur seul. Le reste (contrôleur Ryu, agent, tableau
 de bord) tourne sans privilèges.
 
+### Avec Docker (Windows, macOS, autre machine Linux)
+
+Pour lancer la démonstration ailleurs, sans installation : voir [`DEPLOIEMENT.md`](DEPLOIEMENT.md). Le mode
+simulé tourne partout (`scripts\docker-demo.ps1 sim` sous Windows, `bash scripts/docker-demo.sh sim` sous
+Linux et macOS) ; l'émulation Mininet complète demande un hôte Linux. Les images incluent nos résultats
+(onglet « Résultats ») mais ne relancent aucune campagne. Elles se construisent localement et ne doivent pas
+être publiées.
+
 ## 2. Utilisation
 
 ```bash

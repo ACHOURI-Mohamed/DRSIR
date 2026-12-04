@@ -22,6 +22,8 @@ a reproduction of the paper's evaluation.
 - Phase 7 dashboard verified in a browser on sim AND Mininet (Playwright + system Chromium).
 - System install done (Mininet 2.3.0, OVS 4.0.0). The data plane runs as a root daemon: `sudo bash scripts/dataplane.sh` (API 127.0.0.1:8051, token runs/.dataplane/token). Restart it only when its own code changes (dataplane_daemon.py, mininet_net.py, udpgen.py).
 
+- Docker packaging (branch `docker`, 2026-12-04, DEPLOIEMENT.md, docs/ecarts.md section 10): `docker/Dockerfile` targets `app` (sim) and `mininet`; `docker-compose.yml` profiles `sim`/`mininet`; `scripts/docker-demo.sh|.ps1`. The mininet container keeps its own netns (user decision, not host network). Exported results in `deploy/results/` (`scripts/export_results.sh`; dashboard falls back to them only when no runs/campaign-* exists). `launcher run` = foreground mode. `DRSIR_OVS_DATAPATH=user` = unvalidated userspace fallback. Never publish the images (they contain converted third-party data).
+
 ## Rules from the user
 - Work phase by phase. At the end of each phase: run the tests, show evidence, commit, continue.
 - Stop and ask when something changes scope, needs root, or contradicts the report.

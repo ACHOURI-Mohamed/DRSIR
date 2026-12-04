@@ -12,3 +12,9 @@ n'en provient.
 `kernel` : chemin de données OVS du noyau de l'hôte (celui de tous nos résultats).
 `user` : `OVS_DATAPATH=user`, OVS en espace utilisateur (`datapath_type=netdev`), repli pour les hôtes sans
 module `openvswitch` (Docker Desktop / WSL2). Voir DEPLOIEMENT.md.
+| `reaction-geant23-drsir-docker-kernel.json` | 5 pannes + 5 rétablissements (liens de la campagne), GÉANT, DRSIR, TM-11, mode noyau |
+| `dashboard-sim-*.png`, `dashboard-mininet-live.png` | captures du tableau de bord (Playwright, Chromium sans tête) |
+
+Comparaison GÉANT, TM-11, Dijkstra (sauts), 10 cycles, noyau / utilisateur : débit moyen des liens identique
+(4,16 à 4,18 Mbit/s), perte comparable, délai moyen des liens mesuré 0,00 à 0,03 ms / 0,49 à 0,96 ms, CPU 56 % /
+140 % (journaux du processus de connaissance, non conservés).
