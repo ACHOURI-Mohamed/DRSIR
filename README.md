@@ -260,6 +260,3 @@ dans les files. La liste complète, justifiée et chiffrée, est dans [`docs/eca
 redistribuées ici. Rien n'en est versionné : `scripts/fetch_data.sh` (`make data`) les télécharge dans
 `third_party/` et convertit ce qui est utile dans `data/`, deux dossiers ignorés par git. Le code de ce dépôt a
 été écrit indépendamment.
-
-**Notre code.** Le code, la documentation et les résultats de ce dépôt sont l'œuvre de l'équipe. Aucune licence
-n'est encore choisie : tous droits réservés.
