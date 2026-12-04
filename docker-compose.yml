@@ -1,0 +1,53 @@
+# DRSIR with Docker (see DEPLOIEMENT.md). Images are built locally and must not be published.
+#
+#   docker compose --profile sim up --build         # simulator + dashboard (Linux, Windows, macOS)
+#   docker compose --profile mininet up --build     # full Mininet emulation (Linux host only)
+#   docker compose --profile sim --profile mininet down
+#
+# Variables (shell or .env, see .env.example): TOPO, ALGO, TM, DASHBOARD_PORT, OVS_DATAPATH.
+# The dashboard is published on the host's 127.0.0.1 only.
+name: drsir
+
+x-build: &build
+  context: .
+  dockerfile: docker/Dockerfile
+
+services:
+  drsir-app:
+    profiles: [sim]
+    build:
+      <<: *build
+      target: app
+    image: drsir-app:local
+    container_name: drsir-app
+    init: true
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8050}:8050"
+    environment:
+      TOPO: ${TOPO:-geant23}
+      ALGO: ${ALGO:-drsir}
+      TM: ${TM:-TM-11}
+    stop_grace_period: 30s
+
+  drsir-mininet:
+    profiles: [mininet]
+    build:
+      <<: *build
+      target: mininet
+    image: drsir-mininet:local
+    container_name: drsir-mininet
+    init: true
+    # Mininet creates network namespaces, veth pairs, tc qdiscs and OVS bridges; OVS uses the host
+    # kernel's openvswitch module (modprobe needs /lib/modules). The container keeps its own network
+    # namespace: the host's Open vSwitch and its ports are left alone.
+    privileged: true
+    volumes:
+      - /lib/modules:/lib/modules:ro
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8050}:8050"
+    environment:
+      TOPO: ${TOPO:-geant23}
+      ALGO: ${ALGO:-drsir}
+      TM: ${TM:-TM-11}
+      OVS_DATAPATH: ${OVS_DATAPATH:-kernel}   # user: unvalidated fallback without the kernel module
+    stop_grace_period: 90s

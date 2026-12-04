@@ -13,3 +13,6 @@ runs_*.log
 # documents we do not redistribute
 DRSIR_A_Deep_Reinforcement_Learning*.pdf
 PROMPT_CLAUDE_CODE_DRSIR.md
+
+# Docker settings (copy of .env.example)
+.env
